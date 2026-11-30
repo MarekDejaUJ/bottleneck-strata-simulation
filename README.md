@@ -24,7 +24,8 @@ The application in `application/` computes the bounds on public data of a survey
 
 ## Versions
 
-- **4.0.0** (the release of the present archive): protocol version 4 with the runs of protocol versions 3 and 4, and the application. A release takes the number of its protocol version; no release carries the number 3.0.0, and version 4.0.0 is the first release of the tables of protocol version 3. Experiments 1 to 3 keep the simulated populations, the seeds and the estimators of version 2.0.0, and the 120,000 rows of the kept estimators repeat the rows of version 2.0.0 exactly (99,200 rows in Experiment 1, 12,000 in Experiment 2, 8,800 in Experiment 3). Added with protocol version 3: seven questions (Q7 to Q13), two estimators without strata (bounds with terms selected per person, average of the bounds at fitted distributions), a rule for the number of strata, the bottleneck with fixed numbers of strata, strata of pairs of terms with soft memberships, product strata of clusterings within two groups of covariates, a relevance model with gradient-boosted trees, the whole-sample interval without strata, the combined interval, the interval from the selection among candidates, intervals from one-sided normal bounds, intervals for PN and PS, the estimate as sums of arm means, the sensitivity of the interval to the constants of the estimate, the information between the binding pattern and the augmented outcome with its bound, the shares of covariate vectors with a small margin, and Experiments 4 to 9. Added with protocol version 4, which keeps every row of protocol version 3: four questions (Q14 to Q17), the penalty of the logistic relevance model chosen inside the fitting fold, the latent-class relevance model with the number of classes and the penalty chosen inside the fitting fold, the terms of every person at the fitted distribution of the latent-class model, the choice of the family of the selection map inside the fitting fold, bounds per subgroup with intervals at a joint level, estimates with five folds, the pooled interval intersected with the whole-sample interval, the population value of the bounds of the fold maps, and 20 tables on the data sets of Experiments 1 to 5 and 7. Added beside the simulation study: the application to public survey data, with a protocol, three scripts, the analysis file and eight tables. The manuscript carries a new title: versions 1.0.0 and 2.0.0 name the manuscript *Bottleneck strata for bounds on probabilities of causation from combined experimental and observational data*, and the repository keeps the name `bottleneck-strata-simulation`. Software: ibstrata 0.5.0 for the rows of Q1 to Q13, ibstrata 0.6.0 for the rows of Q14 to Q17 and for the application, and scikit-learn 1.9.1; the archive holds ibstrata 0.6.1, which differs from ibstrata 0.6.0 in documentation only.
+- **4.1.0** (the release of the present archive): release 4.0.0 with the additional checks of section 7 of `PROTOCOL.md` and section 8 of `application/PROTOCOL.md`, specified on 30 November 2026 after the results of the protocols were known: the constants of the proposed estimator (Q18), one fold interval from a single split (Q19) and two strata by the earlier answer in the application (A6), with their scripts (`scripts/simulation_checks.py`, `scripts/summarize_checks.py`, `application/scripts/answer_strata.py`) and tables (`results/tables/checks-replicates.csv`, `q18-constants.csv`, `q19-single-split.csv`, `application/results/answer-strata.csv`, `answer-strata-splits.csv`). Every table and script of 4.0.0 is unchanged.
+- **4.0.0**: protocol version 4 with the runs of protocol versions 3 and 4, and the application. A release takes the number of its protocol version; no release carries the number 3.0.0, and version 4.0.0 is the first release of the tables of protocol version 3. Experiments 1 to 3 keep the simulated populations, the seeds and the estimators of version 2.0.0, and the 120,000 rows of the kept estimators repeat the rows of version 2.0.0 exactly (99,200 rows in Experiment 1, 12,000 in Experiment 2, 8,800 in Experiment 3). Added with protocol version 3: seven questions (Q7 to Q13), two estimators without strata (bounds with terms selected per person, average of the bounds at fitted distributions), a rule for the number of strata, the bottleneck with fixed numbers of strata, strata of pairs of terms with soft memberships, product strata of clusterings within two groups of covariates, a relevance model with gradient-boosted trees, the whole-sample interval without strata, the combined interval, the interval from the selection among candidates, intervals from one-sided normal bounds, intervals for PN and PS, the estimate as sums of arm means, the sensitivity of the interval to the constants of the estimate, the information between the binding pattern and the augmented outcome with its bound, the shares of covariate vectors with a small margin, and Experiments 4 to 9. Added with protocol version 4, which keeps every row of protocol version 3: four questions (Q14 to Q17), the penalty of the logistic relevance model chosen inside the fitting fold, the latent-class relevance model with the number of classes and the penalty chosen inside the fitting fold, the terms of every person at the fitted distribution of the latent-class model, the choice of the family of the selection map inside the fitting fold, bounds per subgroup with intervals at a joint level, estimates with five folds, the pooled interval intersected with the whole-sample interval, the population value of the bounds of the fold maps, and 20 tables on the data sets of Experiments 1 to 5 and 7. Added beside the simulation study: the application to public survey data, with a protocol, three scripts, the analysis file and eight tables. The manuscript carries a new title: versions 1.0.0 and 2.0.0 name the manuscript *Bottleneck strata for bounds on probabilities of causation from combined experimental and observational data*, and the repository keeps the name `bottleneck-strata-simulation`. Software: ibstrata 0.5.0 for the rows of Q1 to Q13, ibstrata 0.6.0 for the rows of Q14 to Q17 and for the application, and scikit-learn 1.9.1; the archive holds ibstrata 0.6.1, which differs from ibstrata 0.6.0 in documentation only.
 - **2.0.0** (https://doi.org/10.5281/zenodo.24360369): protocol version 2 and its run, with ibstrata 0.2.0. Experiments 1 and 2 keep the simulated populations, the seeds and the stratifiers of version 1.0.0, and the rows of the kept stratifiers repeat the rows of version 1.0.0. Added: six stratifiers (the bottleneck with a logistic relevance model, the bottleneck without relevance weights, k-means on weighted covariates, k-means on fitted distributions, strata of pairs of terms, quantile groups of the fitted effect), the estimate with binding terms selected out of fold and its interval, the coverage of the intervals at the ends of the identified set, population bounds on PN and PS, the narrowest bounds of two, three and four strata, the exact population bounds of the true latent profiles in the replicate tables, 100 further replicates per cell of Experiment 2, and Experiment 3.
 - **1.0.0** (https://doi.org/10.5281/zenodo.24350575): protocol version 1 and its run, with ibstrata 0.1.0.
 
@@ -45,6 +46,8 @@ The application in `application/` computes the bounds on public data of a survey
 | `application/scripts/extract.R` | Analysis file from the raw file of the replication archive |
 | `application/scripts/application.py` | Bounds, intervals, subgroups and checks of the design assumptions; writes the tables of `application/results/` |
 | `application/data/analysis.csv` | Analysis file of the application: 1,565 respondents and 37 columns, without panel identifiers and without text answers |
+| `results/tables/checks-replicates.csv`, `q18-constants.csv`, `q19-single-split.csv` | Additional checks Q18 and Q19 (section 7 of the protocol): one row per cell, replicate and variant of the constants; means per cell and variant; the single split against the intersection of two folds |
+| `application/results/answer-strata.csv`, `answer-strata-splits.csv` | Additional check A6 (section 8 of the protocol of the application): two strata by the earlier answer, fold seed 0 and the 201 splits |
 | `application/results/` | Eight result tables of the application |
 | `ibstrata-0.6.1/` | ibstrata 0.6.1, the Python package that implements the method, with its tests and its documentation (`docs/guide.md`, `docs/reference.md`) |
 | `LICENSE` | GNU General Public License, version 3 (scripts) |
@@ -963,6 +966,62 @@ One row per cell and estimator, for the ten cells with five folds (the eight cel
 | sel_err_lower, sel_err_upper | mean signed error of the estimated endpoints against the population value of the bounds of the fold maps |
 | se_ratio_lower, se_ratio_upper | mean standard error of the lower and of the upper bound divided by the standard deviation, over the replicates, of the error of the bound against the population value of the bounds of the fold maps |
 
+### checks-replicates.csv
+
+One row per cell, replicate and variant of the constants of the proposed estimator (Q18), six cells with 200 replicates each (section 7 of the protocol), computed by `scripts/simulation_checks.py` on the data sets, the folds and the inner splits of the study. The variant `study` repeats the constants of the study, and its rows equal the rows of `person-classes` in the replicate tables of Q14. The rows of the variant `study` also hold the single-split intervals of Q19.
+
+| Column | Description |
+|---|---|
+| experiment, purity, decoy, n, k | cell, as in the replicate tables of Q14 (purity empty in Experiments 4 and 5) |
+| replicate | replicate number |
+| estimator | `person-classes` |
+| variant | `study`, `pseudo-0.25`, `pseudo-4`, `long-fit`, `wide-grids`, `random-start`, `inner-thirds`: the constants of section 7 of the protocol |
+| error, seconds | error message of a failed variant (empty otherwise); running time of the variant in seconds |
+| true_pns, full_lower, full_upper | true PNS; population PNS bounds stratified by the full covariates |
+| sim_ci_lower, sim_ci_upper, sim975_ci_lower, sim975_ci_upper | whole-sample interval without strata at the levels 0.95 and 0.975 |
+| folds | 2 |
+| sel_lower, sel_upper, sel_se_lower, sel_se_upper | estimated PNS bounds with the terms of every person selected out of fold, and their standard errors |
+| sel_ci_lower, sel_ci_upper, sel_avg_ci_lower, sel_avg_ci_upper | intersection of the two fold intervals at the level 0.975 each; pooled interval at the level 0.95 |
+| sel975_ci_lower, sel975_ci_upper, sel_avg975_ci_lower, sel_avg975_ci_upper | the same at the level 0.975 (fold intervals at 0.9875 each) |
+| comb_ci_lower, comb_ci_upper, combavg_ci_lower, combavg_ci_upper | combined interval: intersection of the fold intervals at 0.9875 each with the whole-sample interval at 0.975; the same with the pooled interval |
+| pop_lower, pop_upper, loss | population value of the bounds of the fold maps on the evaluation sample, averaged with the shares of the folds; width lost relative to the full covariates |
+| fit_rmse, agree_lower, agree_upper, eval_log_prob | error of the fitted distributions, shares of the evaluation sample whose selected terms are the binding terms, and mean log probability of the observed cells, as in the replicate tables of Q14 |
+| family_fold0, k_fold0, penalty_fold0, family_fold1, k_fold1, penalty_fold1 | family (`classes`), number of classes and penalty of the map of every fold |
+| fit_seconds, k_chosen, penalty_chosen | running time of the choices and fits of both folds; mean over the two folds of the chosen number of classes and of the chosen penalty |
+| single_lower, single_upper, single_ci_lower, single_ci_upper | variant `study`: estimate of fold 0 alone with the map fitted on fold 1, and its interval at the level 0.95 (Q19) |
+| single975_ci_lower, single975_ci_upper, singlecomb_ci_lower, singlecomb_ci_upper | variant `study`: the interval of fold 0 at the level 0.975 and its intersection with the whole-sample interval at the level 0.975 |
+
+### q18-constants.csv
+
+One row per cell and variant (`scripts/summarize_checks.py`), means over the replicates without error.
+
+| Column | Description |
+|---|---|
+| experiment, purity, decoy, n, k | cell |
+| variant | variant of the constants |
+| replicates | number of replicates without error |
+| pop_width, valid_pns | mean width of the population value of the bounds of the fold maps; share of replicates whose population bounds contain the true PNS (tolerance 0.001) |
+| sel_ci_width, sel_covers_truth, sel_covers_lower_end, sel_covers_upper_end | mean length of the intersection of the fold intervals and its coverage of the true PNS, of the lower end and of the upper end of the identified set |
+| comb_ci_width, comb_covers_truth, comb_covers_lower_end, comb_covers_upper_end | the same for the combined interval |
+| k_chosen, penalty_chosen | mean chosen number of classes and mean chosen penalty |
+| fit_rmse, agree_lower, agree_upper, fit_seconds | means of the columns of the same names of `checks-replicates.csv` |
+| comb_ci_width_se | Monte Carlo standard error of `comb_ci_width` |
+| comb_diff_vs_study, comb_diff_vs_study_se | mean paired difference of the length of the combined interval against the variant `study` in the same replicates, and its standard error |
+
+### q19-single-split.csv
+
+One row per cell (`scripts/summarize_checks.py`), from the rows of the variant `study`.
+
+| Column | Description |
+|---|---|
+| experiment, purity, decoy, n, k | cell |
+| replicates | number of replicates without error |
+| single_ci_width, single_covers_truth, single_covers_lower_end, single_covers_upper_end | mean length and coverage (true PNS, lower end, upper end of the identified set) of the interval of fold 0 alone at the level 0.95 |
+| singlecomb_ci_width, singlecomb_covers_truth, singlecomb_covers_lower_end, singlecomb_covers_upper_end | the same for the intersection of the interval of fold 0 at the level 0.975 with the whole-sample interval at the level 0.975 |
+| sel_ci_width, sel_covers_truth, sel_covers_lower_end, sel_covers_upper_end | the same for the intersection of the two fold intervals at the level 0.975 each |
+| comb_ci_width, comb_covers_truth, comb_covers_lower_end, comb_covers_upper_end | the same for the combined interval |
+| single_ci_width_se, singlecomb_ci_width_se, sel_ci_width_se, comb_ci_width_se | Monte Carlo standard errors of the mean lengths |
+
 ## Application
 
 The application bounds the share of respondents whom an account of abortion care moves from the answer No to the answer Yes on legal access to abortion (persuasion, the PNS of the account for the answer Yes) and the share whom the account moves from the answer Yes to the answer No (backlash, the PNS of the account for the answer No). The application adds bounds for learned subgroups, bounds on PN and PS and two checks of the design assumptions. `application/PROTOCOL.md` states the five questions (A1 to A5), the variables, the estimators, the random numbers, the outputs and the limitations.
@@ -1133,6 +1192,31 @@ One row per analysis, item, quantity and estimator, for the direction `persuasio
 | quantity | `pn` for the probability of necessity, the share of the respondents who chose the account and answered Yes for whom the account was necessary for the answer Yes; `ps` for the probability of sufficiency, the share of the respondents who declined the account and answered No for whom the account would have produced the answer Yes |
 | plug_lower, plug_upper | Tian-Pearl bounds on the quantity at the proportions of the three arms without covariates, cut to [0, 1]; the same values in the two rows of a quantity |
 
+### application/results/answer-strata.csv
+
+Additional check A6 (section 8 of `application/PROTOCOL.md`, `application/scripts/answer_strata.py`): the estimator `answer-strata`, two strata by the answer to the same question before the treatment stage (the covariate `legal_pre_<item>`, 1 for Yes), with the terms of a stratum selected out of fold and the intervals of section 4 of the protocol. `answer-strata.csv` holds one row per analysis, item and direction for the fold seed 0, with the columns of `bounds.csv` (`lower` to `comb_ci_upper`) and two further columns: 24 rows.
+
+| Column | Description |
+|---|---|
+| analysis, item, direction, split, n, estimator | as in `bounds.csv`; the estimator is `answer-strata` |
+| lower, upper, se_lower, se_upper, whole_ci_lower, whole_ci_upper, fold_ci_lower, fold_ci_upper, pooled_ci_lower, pooled_ci_upper, comb_ci_lower, comb_ci_upper | as in `bounds.csv` |
+| share_no, share_yes | shares of the respondents of the analysis set in the stratum with the earlier answer No and in the stratum with the earlier answer Yes |
+
+### application/results/answer-strata-splits.csv
+
+Additional check A6 (section 8 of `application/PROTOCOL.md`, `application/scripts/answer_strata.py`): the limits of the estimator `answer-strata` summarized over the fold seeds 0 to 200, one row per analysis, item and direction with the columns of `splits.csv`: 24 rows.
+
+| Column | Description |
+|---|---|
+| analysis | analysis: `personal` for the personal narrative, `general` for the general argument |
+| item | outcome item, 1 to 6 |
+| direction | `persuasion` for the outcome Yes, `backlash` for the outcome No |
+| estimator | `answer-strata` |
+| splits | number of splits, 201 |
+| lower_median, upper_median, fold_ci_lower_median, fold_ci_upper_median, pooled_ci_lower_median, pooled_ci_upper_median, comb_ci_lower_median, comb_ci_upper_median | median over the splits of the limit named before `_median`: the bounds `lower` and `upper`, the limits of the intersection of the fold intervals, of the pooled interval and of the combined interval |
+| lower_p05, upper_p05, fold_ci_lower_p05, fold_ci_upper_p05, pooled_ci_lower_p05, pooled_ci_upper_p05, comb_ci_lower_p05, comb_ci_upper_p05 | 5th percentile over the splits of the limit named before `_p05` |
+| lower_p95, upper_p95, fold_ci_lower_p95, fold_ci_upper_p95, pooled_ci_lower_p95, pooled_ci_upper_p95, comb_ci_lower_p95, comb_ci_upper_p95 | 95th percentile over the splits of the limit named before `_p95` |
+
 ## Running the study
 
 The runs used Python 3.12 (Windows, CPython), NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.1 and scikit-learn 1.9.1. The rows of Q1 to Q13 were computed with ibstrata 0.5.0, and the rows of Q14 to Q17 and the tables of the application with ibstrata 0.6.0. The archive holds ibstrata 0.6.1 (which also installs NetworkX). ibstrata 0.6.0 adds the modules `ibstrata.choice` and `ibstrata.latent` and the functions `fold_scores`, `map_bounds` and `label_bounds` of `ibstrata.selection` to ibstrata 0.5.0 and leaves the code of ibstrata 0.5.0 unchanged, and ibstrata 0.6.1 differs from ibstrata 0.6.0 in documentation only. `extract.R` of the application runs in any recent version of R without further packages.
@@ -1176,6 +1260,9 @@ The application runs with three commands:
 python application/scripts/download.py
 Rscript application/scripts/extract.R application/raw/abortion_raw.rda application/data/analysis.csv
 python application/scripts/application.py application/data/analysis.csv --workers 8
+python application/scripts/answer_strata.py application/data/analysis.csv --workers 8
+python scripts/simulation_checks.py --workers 14
+python scripts/summarize_checks.py
 ```
 
 `download.py` needs the Python standard library only. The script fetches the files of the latest version of the Dataverse record into `application/raw/`, checks every file against the MD5 checksum of the repository, unpacks `abortion_raw.rda` from `apr_dataverse.zip` and writes `MANIFEST.sha256` with SHA-256 checksums; another target folder is an optional argument. The run used version 1.0 of the record, and the files of the run have the SHA-256 checksums `286b7d1e7d502c341075caaae0323da4807e60d6bad6cde8995761101780d73b` (`apr_dataverse.zip`, 6,318,087 bytes) and `effc268ffc5917842d3e31196f97aea3cd6e3c73f1a0a4dc0508bb6d107dc8a2` (`abortion_raw.rda`, 152,496 bytes). `extract.R` takes the path of the raw file and the path of the analysis file and replaces the stored analysis file. `application.py` takes the path of the analysis file, imports `simulation.py`, `simulation_more.py` and `simulation_added.py` from `scripts/` and writes the eight tables, replacing the stored tables. The options of `application.py`:
