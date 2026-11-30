@@ -1,8 +1,8 @@
 {
-  "title": "Bottleneck Strata Simulation",
+  "title": "Latent-class selection of binding terms: simulation study and application (data and code)",
   "upload_type": "dataset",
-  "version": "2.0.0",
-  "description": "<p>Data and code of the simulation study in Marek Deja, <em>Bottleneck strata for bounds on probabilities of causation from combined experimental and observational data</em> (manuscript). The study answers six questions fixed in a protocol before the run: the validity of the population bounds of stratifiers learned from a sample, the width of the bounds and the component of a stratifier that carries the narrowing, the behavior of the estimated bounds and of the intervals in finite samples, the information bound on the width lost by compression, the two-group specification of the multivariate bottleneck, and latent profiles with effects of both signs.</p><p>Contents: the protocol (version 2), the two scripts that produce the result tables, the result tables of the three experiments and of the six questions, and ibstrata 0.2.0, the Python package that implements the method, with its tests. Version 2.0.0 keeps the simulated populations, the seeds and the stratifiers of version 1.0.0 and adds six stratifiers, the estimate with binding terms selected out of fold and its interval, the coverage of the intervals at the ends of the identified set, population bounds on PN and PS, the narrowest bounds of two, three and four strata, and a third experiment. The protocol, the README and the tables are licensed under CC BY 4.0; the scripts and ibstrata are licensed under the GNU General Public License, version 3 or later.</p>",
+  "version": "4.0.0",
+  "description": "<p>Data and code of the simulation study and of the application in Marek Deja, <em>Latent-class selection of binding terms for bounds on probabilities of causation in randomized designs with a free-choice arm</em> (manuscript): two protocols, the scripts, 55 result tables of nine simulation experiments on seventeen questions fixed before their runs, and ibstrata 0.6.1, the Python package of the method, with its tests and documentation. The application bounds the probability of persuasion by an account of abortion care in public survey data of Testa, Schenk and Essel (2025, Harvard Dataverse, https://doi.org/10.7910/DVN/3BSS5C, CC0 1.0), with the analysis file and eight result tables. The protocols, the README and the result tables are licensed under CC BY 4.0, the analysis file of the application stays under CC0 1.0, and the scripts and ibstrata are licensed under the GNU General Public License, version 3 or later.</p>",
   "creators": [
     {
       "name": "Deja, Marek",
@@ -17,9 +17,27 @@
     "probabilities of causation",
     "probability of necessity and sufficiency",
     "partial identification",
+    "latent class model",
+    "selection of binding terms",
+    "cross-fitting",
+    "confidence intervals",
+    "randomized preference design",
+    "free-choice arm",
     "information bottleneck",
     "covariate stratification",
-    "randomized preference design",
-    "simulation study"
+    "simulation study",
+    "survey experiment"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.7910/DVN/3BSS5C",
+      "relation": "isDerivedFrom",
+      "resource_type": "dataset"
+    },
+    {
+      "identifier": "10.1177/1532673X251367376",
+      "relation": "references",
+      "resource_type": "publication-article"
+    }
   ]
 }

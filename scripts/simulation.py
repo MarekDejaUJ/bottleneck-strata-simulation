@@ -2,8 +2,12 @@
 
 Implements PROTOCOL.md (Experiments 1, 2 and 3). Usage:
 
-    python simulation.py --experiment all --workers 8            # the study
+    python simulation.py --experiment all --workers 8            # Experiments 1 to 3
     python simulation.py --experiment all --limit 2 --out tmp    # harness test only
+    python simulation.py --list                                  # tags of all cells
+    python simulation.py --cell exp1-p85-d1-n300-k3 --workers 48 # one cell, for a job array
+
+Experiments 4 to 9 are in ``simulation_more.py``.
 
 Every cell is written to ``<out>/parts`` when its replicates are complete, and a rerun
 with the same arguments continues with the cells that are missing.
@@ -20,16 +24,46 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.optimize import linear_sum_assignment
 from scipy.special import gammaln
+from scipy.stats import norm
 
 from ibstrata.bounds.arms import width_loss_certificate
+from ibstrata.patterns import (
+    margin,
+    pattern_error,
+    pattern_information,
+    pattern_loss,
+    term_values,
+)
+from ibstrata.selection import (
+    candidate_bounds,
+    fitted_average_bounds,
+    fitted_terms,
+    intersect,
+    normal_interval,
+    score_bounds,
+    simultaneous_interval,
+    stratum_scores,
+    stratum_term_bounds,
+    term_fits,
+    term_scores,
+)
 from ibstrata.simulate import make_regime_dgp, make_two_regime_dgp, purity_compositions
+from ibstrata.strata import (
+    AutoStrataEncoder,
+    DistributionEncoder,
+    ProductEncoder,
+    choose_strata,
+)
 from ibstrata.stratify import (
     BottleneckEncoder,
+    CrossFit,
     Design,
     EffectQuantileEncoder,
     FittedKMeansEncoder,
     KMeansEncoder,
+    LogisticRelevance,
     ReachPracticeEncoder,
     TermPairEncoder,
     _fold_labels,
@@ -61,6 +95,14 @@ SLOTS = ("plain", "oracle", "bottleneck", "kmeans", "random", "reach-practice",
 LEARNED = ("bottleneck", "kmeans", "reach-practice", "kmeans-weighted", "bottleneck-logistic",
            "kmeans-fitted", "effect-quantiles", "bottleneck-unweighted", "term-pairs")
 
+# Added estimators and computations: numbers of strata of the rule, numbers of strata
+# with fixed values, settings of the sensitivity analysis.
+RULE_K = (2, 3, 4, 5)
+FIXED_K = (2, 3, 4, 5, 6)
+SHRINKS = (0.0, 5.0, 50.0)
+MIN_ARMS = (5.0, 10.0)
+SOFT_SHARPNESS = 60.0
+
 
 # ---------------------------------------------------------------------------
 # Cells
@@ -86,6 +128,11 @@ def cells_exp2() -> list[Cell]:
 
 def cells_exp3() -> list[Cell]:
     return [Cell(3, 0.0, d, n, 4) for d in (False, True) for n in (600, 1500)]
+
+
+def strata_number_cell(cell: Cell) -> bool:
+    """Cells that run the bottleneck with every fixed number of strata of ``FIXED_K``."""
+    return cell.experiment == 3 or (cell.experiment == 1 and cell.k == 3 and cell.decoy)
 
 
 def ablation_cell(cell: Cell) -> bool:
@@ -275,7 +322,10 @@ def second_encoders(cell: Cell, seed: int):
 
 
 def run_replicate(args) -> list[dict]:
-    cell, rep, master = args
+    """One replicate of Experiments 1 to 3. A fourth entry of ``args`` names the
+    estimators of the earlier protocol to compute; the added rows are then left out."""
+    cell, rep, master = args[:3]
+    only = args[3] if len(args) > 3 else None
     key = [master, cell.experiment, int(cell.purity * 100), int(cell.decoy), cell.n, cell.k, rep]
     seq = np.random.SeedSequence(key)
     added = np.random.SeedSequence(key + [1]).spawn(2 * len(SLOTS))
@@ -298,7 +348,9 @@ def run_replicate(args) -> list[dict]:
                 full_ps_lower=full_pn_ps["ps_lower"], full_ps_upper=full_pn_ps["ps_upper"],
                 oracle_lower=exact.pns.lower, oracle_upper=exact.pns.upper,
                 binding_patterns=binding_patterns(q_eval), **narrowest)
+    base.update(margin_columns(q_eval))
     rows = []
+    ctx = {}
 
     feat_cols = np.arange(data.features.shape[1])
     eval_fold = np.random.default_rng(seq.spawn(2)[1]).integers(0, 2, size=N_EVAL)
@@ -308,6 +360,8 @@ def run_replicate(args) -> list[dict]:
     second = list(second_encoders(cell, rep).items())
 
     for name, enc in first + second:
+        if only is not None and name not in only:
+            continue
         t0 = time.time()
         slot = SLOTS.index(name)
         in_first = name in dict(first)
@@ -364,6 +418,10 @@ def run_replicate(args) -> list[dict]:
                 pop_ps_lower=pop_pn_ps["ps_lower"], pop_ps_upper=pop_pn_ps["ps_upper"],
                 info_c_v_given_t=info, information_bound=cert, loss=loss,
             )
+            row.update(interval_columns(sel))
+            if name != "oracle":
+                row.update(pattern_columns(q_eval, pooled_eval))
+            ctx[name] = (g, fold_of, train_g, sel)
             if cell.experiment == 2 and name in LEARNED:
                 row["ami_combined"] = adjusted_mutual_information(g.argmax(axis=1), regime)
                 if name == "reach-practice":
@@ -382,7 +440,322 @@ def run_replicate(args) -> list[dict]:
             row["traceback"] = traceback.format_exc(limit=3)
         row["seconds"] = time.time() - t0
         rows.append(row)
+    rows += added_rows(cell, rep, key, data, eval_data, q_eval, base, ctx, rows, eval_fold,
+                       only is None)
+    finish_rows(rows, data, key)
     return rows
+
+
+# ---------------------------------------------------------------------------
+# Added estimators: columns shared by all rows
+
+
+def margin_columns(q_eval: np.ndarray) -> dict[str, float]:
+    """Shares of the evaluation sample whose narrowest pair of terms leads the second
+    narrowest pair by less than 0.02 and by less than 0.05."""
+    m = margin(q_eval, PI)
+    return dict(margin_below_02=float((m < 0.02).mean()), margin_below_05=float((m < 0.05).mean()))
+
+
+def interval_columns(sel) -> dict[str, float]:
+    """Intersection of the fold intervals at the level 0.975, and the intersection of the
+    fold intervals built from one-sided normal bounds at the level 0.95."""
+    lo, hi = sel.fold_interval(0.975)
+    z = float(norm.ppf(1.0 - 0.05 / 4.0))
+    n_lo = max(max(a - z * s for a, s in zip(sel.fold_lower, sel.fold_se_lower)), 0.0)
+    n_hi = min(min(b + z * s for b, s in zip(sel.fold_upper, sel.fold_se_upper)), 1.0)
+    return dict(sel975_ci_lower=lo, sel975_ci_upper=hi, selnorm_ci_lower=n_lo,
+                selnorm_ci_upper=n_hi)
+
+
+def pattern_columns(q_eval: np.ndarray, g_eval: np.ndarray) -> dict[str, float]:
+    """Information between the binding pattern and the augmented outcome given the
+    stratum, the bound built on it, the error of predicting the pattern from the stratum
+    and the width lost computed from the patterns."""
+    info_b = pattern_information(q_eval, g_eval, PI)
+    return dict(info_b_v_given_t=info_b, pattern_bound=width_loss_certificate(info_b, PI),
+                pattern_error=pattern_error(q_eval, g_eval, PI),
+                loss_patterns=pattern_loss(q_eval, g_eval, PI))
+
+
+def finish_rows(rows: list[dict], data: Design, key: list[int]) -> None:
+    """Whole-sample interval without strata with a simultaneous critical value, and the
+    combined interval of every row: the intersection of the fold intervals at the level
+    0.975 with the whole-sample interval at the level 0.975."""
+    seeds = np.random.SeedSequence(key + [3]).spawn(2)
+    s95 = simultaneous_interval(data, 0.95, seed=seeds[0])
+    s975 = simultaneous_interval(data, 0.975, seed=seeds[1])
+    for row in rows:
+        row.update(sim_ci_lower=s95.ci_lower, sim_ci_upper=s95.ci_upper,
+                   sim975_ci_lower=s975.ci_lower, sim975_ci_upper=s975.ci_upper)
+        if "sel975_ci_lower" in row:
+            lo, hi = intersect((row["sel975_ci_lower"], row["sel975_ci_upper"]),
+                               (s975.ci_lower, s975.ci_upper))
+            row.update(comb_ci_lower=lo, comb_ci_upper=hi)
+
+
+# ---------------------------------------------------------------------------
+# Added estimators: rows
+
+
+def crossfit_from(data: Design, encoders: list) -> CrossFit:
+    """Fold encoders fitted elsewhere, with their strata mapped onto common labels as in
+    ``ibstrata.stratify.crossfit``."""
+    ref = encoders[0].memberships(data)
+    k = ref.shape[1]
+    maps = [np.arange(k)]
+    for enc in encoders[1:]:
+        g = enc.memberships(data)
+        r, c = linear_sum_assignment(-(ref.T @ g))
+        m = np.full(g.shape[1], -1)
+        m[c] = r
+        for t in np.flatnonzero(m < 0):
+            m[t] = k
+            k += 1
+        maps.append(m)
+    return CrossFit(encoders, maps, k)
+
+
+def strata_row(base: dict, name: str, data: Design, cf: CrossFit, fold_of: np.ndarray,
+               eval_data: Design, eval_fold: np.ndarray, q_eval: np.ndarray, seeds) -> tuple:
+    """Row of an added stratifier: plug-in estimate with its interval, estimate with
+    binding terms selected out of fold with its intervals, and population quantities."""
+    row = dict(base, estimator=name, error="")
+    g = cf.memberships(data, fold_of)
+    g_eval = cf.memberships(eval_data, eval_fold)
+    train_g = cf.training_memberships(data, fold_of)
+    est, bad, k_used = stratified_from_memberships(data, g, alpha=0.5, min_weight=5.0)
+    boots = _bootstrap_fixed(data, g, next(seeds))
+    se_lo, se_hi = boots.std(axis=0, ddof=1)
+    ci = imbens_manski(est.pns.lower, est.pns.upper, se_lo, se_hi)
+    sel = selected_term_bounds(data, g, fold_of, train_g, boot=BOOT, seed=next(seeds))
+    pooled_eval = apply_pooling(g, g_eval, 5.0)
+    pop_lower, pop_upper, info = population_of_stratifier(q_eval, pooled_eval)
+    pop_pn_ps = population_pn_ps(q_eval, pooled_eval)
+    row.update(
+        pns_lower=est.pns.lower, pns_upper=est.pns.upper,
+        pn_lower=est.pn.lower, pn_upper=est.pn.upper,
+        ps_lower=est.ps.lower, ps_upper=est.ps.upper,
+        se_lower=se_lo, se_upper=se_hi, ci_lower=ci[0], ci_upper=ci[1],
+        strata=k_used, incompatible=bad,
+        sel_lower=sel.lower, sel_upper=sel.upper,
+        sel_se_lower=sel.se_lower, sel_se_upper=sel.se_upper,
+        sel_ci_lower=sel.ci_lower, sel_ci_upper=sel.ci_upper,
+        sel_avg_ci_lower=sel.avg_ci_lower, sel_avg_ci_upper=sel.avg_ci_upper,
+        sel_strata=sel.strata,
+        pop_lower=pop_lower, pop_upper=pop_upper,
+        pop_pn_lower=pop_pn_ps["pn_lower"], pop_pn_upper=pop_pn_ps["pn_upper"],
+        pop_ps_lower=pop_pn_ps["ps_lower"], pop_ps_upper=pop_pn_ps["ps_upper"],
+        info_c_v_given_t=info, information_bound=width_loss_certificate(info, PI),
+        loss=(base["full_lower"] - pop_lower) + (pop_upper - base["full_upper"]),
+    )
+    row.update(interval_columns(sel))
+    row.update(pattern_columns(q_eval, pooled_eval))
+    return row, (g, fold_of, train_g, sel)
+
+
+def unit_rows(base: dict, data: Design, fold_of: np.ndarray, eval_data: Design,
+              eval_fold: np.ndarray, q_eval: np.ndarray, make_model, tag: str,
+              strata_ctx: tuple | None, seeds) -> list[dict]:
+    """Rows of the two estimators without strata for one relevance model: terms selected
+    for every person at the fitted distribution (``unit-terms``), and the average of the
+    bounds at the fitted distributions (``fitted-average``). The relevance model of a fold
+    is fitted on the persons outside the fold."""
+    fitted = np.zeros((data.n, 8))
+    fitted_eval = np.zeros((q_eval.shape[0], 8))
+    for f in range(2):
+        model = make_model().fit(data.subset(np.flatnonzero(fold_of != f)))
+        rows_f = np.flatnonzero(fold_of == f)
+        fitted[rows_f] = model.predict(data.subset(rows_f))
+        ev_f = np.flatnonzero(eval_fold == f)
+        fitted_eval[ev_f] = model.predict(eval_data.subset(ev_f))
+    lo_all, hi_all = term_values(q_eval, PI)
+    idx = np.arange(q_eval.shape[0])
+    out = []
+
+    # terms selected for every person
+    row = dict(base, estimator=f"unit-terms{tag}", error="")
+    i_lo, i_hi = fitted_terms(fitted, PI)
+    h_lo, h_hi = term_scores(data, i_lo, i_hi)
+    m_lo, m_hi = term_fits(fitted, i_lo, i_hi, PI)
+    est = score_bounds(data, h_lo, h_hi, fold_of, 0.95, None, m_lo, m_hi)
+    wide = score_bounds(data, h_lo, h_hi, fold_of, 0.975, None, m_lo, m_hi)
+    raw = score_bounds(data, h_lo, h_hi, fold_of, 0.95)
+    e_lo, e_hi = fitted_terms(fitted_eval, PI)
+    pop_lower, pop_upper = float(lo_all[idx, e_lo].mean()), float(hi_all[idx, e_hi].mean())
+    nrm = normal_interval(est.lower, est.upper, est.se_lower, est.se_upper)
+    row.update(sel_lower=est.lower, sel_upper=est.upper, sel_se_lower=est.se_lower,
+               sel_se_upper=est.se_upper, sel_ci_lower=est.ci_lower, sel_ci_upper=est.ci_upper,
+               sel_avg_ci_lower=est.pooled_ci_lower, sel_avg_ci_upper=est.pooled_ci_upper,
+               sel975_ci_lower=wide.ci_lower, sel975_ci_upper=wide.ci_upper,
+               selnorm_ci_lower=nrm[0], selnorm_ci_upper=nrm[1],
+               raw_lower=raw.lower, raw_upper=raw.upper, raw_se_lower=raw.se_lower,
+               raw_se_upper=raw.se_upper, raw_ci_lower=raw.ci_lower, raw_ci_upper=raw.ci_upper,
+               pop_lower=pop_lower, pop_upper=pop_upper,
+               loss=(base["full_lower"] - pop_lower) + (pop_upper - base["full_upper"]),
+               agree_lower=float((e_lo == lo_all.argmax(axis=1)).mean()),
+               agree_upper=float((e_hi == hi_all.argmin(axis=1)).mean()),
+               fit_rmse=float(np.sqrt(((fitted_eval - q_eval) ** 2).sum(axis=1).mean())))
+    # selection among candidates in the manner of Ji, Lei and Spector
+    plain = stratum_scores(data, np.ones((data.n, 1)), fold_of)
+    cand = candidate_bounds(data, [plain, (h_lo, h_hi)], 0.95, seed=next(seeds))
+    row.update(cand_ci_lower=cand.ci_lower, cand_ci_upper=cand.ci_upper)
+    if strata_ctx is not None:
+        g, fo, train_g, _ = strata_ctx
+        strata = stratum_scores(data, g, fo, train_g)
+        cand3 = candidate_bounds(data, [plain, (h_lo, h_hi), strata], 0.95, seed=next(seeds))
+        row.update(cand3_ci_lower=cand3.ci_lower, cand3_ci_upper=cand3.ci_upper,
+                   cand3_lower_choice=cand3.chosen_lower, cand3_upper_choice=cand3.chosen_upper)
+    out.append(row)
+
+    # average of the bounds at the fitted distributions
+    row = dict(base, estimator=f"fitted-average{tag}", error="")
+    avg = fitted_average_bounds(fitted, PI)
+    pop = fitted_average_bounds(fitted_eval, PI)
+    row.update(pns_lower=avg.lower, pns_upper=avg.upper, se_lower=avg.se_lower,
+               se_upper=avg.se_upper, ci_lower=avg.ci_lower, ci_upper=avg.ci_upper,
+               pop_lower=pop.lower, pop_upper=pop.upper,
+               loss=(base["full_lower"] - pop.lower) + (pop.upper - base["full_upper"]))
+    out.append(row)
+    return out
+
+
+def auto_rows(base: dict, name: str, data: Design, rep: int, make, k_values,
+              eval_data: Design, eval_fold: np.ndarray, q_eval: np.ndarray, seeds) -> list[dict]:
+    """Rows of the stratifier whose number of strata is chosen inside the fitting fold,
+    with the thresholds 0 (``name``) and 1 (``name`` followed by 1). Both thresholds read
+    the same gains, and a fold is fitted again only when the two numbers differ."""
+    cf, fo = crossfit(data, AutoStrataEncoder(make, k_values, threshold=0.0, seed=rep),
+                      folds=2, seed=rep)
+    row0, _ = strata_row(base, name, data, cf, fo, eval_data, eval_fold, q_eval, seeds)
+    row0.update(k_fold0=cf.encoders[0].k_, k_fold1=cf.encoders[1].k_)
+    encs = []
+    for f, enc in enumerate(cf.encoders):
+        k1 = choose_strata(enc.gains_, 1.0)
+        if k1 == enc.k_:
+            encs.append(enc)
+            continue
+        other = AutoStrataEncoder(make, k_values, threshold=1.0, seed=rep)
+        other.gains_, other.k_ = enc.gains_, k1
+        other._enc = make(k1).fit(data.subset(np.flatnonzero(fo != f))) if k1 > 1 else None
+        encs.append(other)
+    cf1 = crossfit_from(data, encs)
+    row1, _ = strata_row(base, f"{name}1", data, cf1, fo, eval_data, eval_fold, q_eval, seeds)
+    row1.update(k_fold0=encs[0].k_, k_fold1=encs[1].k_)
+    return [row0, row1]
+
+
+def added_rows(cell: Cell, rep: int, key: list[int], data: Design, eval_data: Design,
+               q_eval: np.ndarray, base: dict, ctx: dict, rows: list[dict],
+               eval_fold: np.ndarray, new_rows: bool = True) -> list[dict]:
+    """Rows and columns of the added estimators of Experiments 1 to 3. Random numbers come
+    from children of the seed sequence of the replicate extended by the entry 2, so the
+    estimators of the earlier protocol keep their streams. With ``new_rows`` false only
+    the columns added to the rows of the earlier estimators are computed."""
+    seeds = iter(np.random.SeedSequence(key + [2]).spawn(96))
+    by_name = {row["estimator"]: row for row in rows}
+    fold_of = _fold_labels(data, 2, np.random.default_rng(rep))
+    out = []
+
+    def guarded(name, build):
+        t0 = time.time()
+        try:
+            new = build()
+        except Exception as exc:  # recorded, never rerun (protocol section 4)
+            new = [dict(base, estimator=name, error=f"{type(exc).__name__}: {exc}",
+                        traceback=traceback.format_exc(limit=3))]
+        for row in new:
+            row["seconds"] = time.time() - t0
+        out.extend(new)
+
+    # estimators without strata on the logistic relevance model
+    if new_rows:
+        guarded("unit-terms", lambda: unit_rows(
+            base, data, fold_of, eval_data, eval_fold, q_eval, lambda: LogisticRelevance(1.0),
+            "", ctx.get("bottleneck-logistic"), seeds))
+
+    # number of strata chosen inside the fitting fold (thresholds 0 and 1)
+    def make(k):
+        return DistributionEncoder(k=k, rule="bottleneck", seed=rep)
+
+    if new_rows:
+        guarded("bottleneck-auto", lambda: auto_rows(
+            base, "bottleneck-auto", data, rep, make, RULE_K, eval_data, eval_fold, q_eval,
+            seeds))
+
+    # fixed numbers of strata
+    if new_rows and strata_number_cell(cell):
+        for k in FIXED_K:
+            if k == cell.k:
+                continue
+
+            def fixed(k=k):
+                cf, fo = crossfit(data, BottleneckEncoder(k=k, seed=rep, relevance="logistic"),
+                                  folds=2, seed=rep)
+                return [strata_row(base, f"bottleneck-k{k}", data, cf, fo, eval_data,
+                                   eval_fold, q_eval, seeds)[0]]
+
+            guarded(f"bottleneck-k{k}", fixed)
+
+    # pairs of terms with soft assignment near the crossings of the terms
+    def soft():
+        enc = DistributionEncoder(k=cell.k, rule="term-pairs-soft", sharpness=SOFT_SHARPNESS)
+        cf, fo = crossfit(data, enc, folds=2, seed=rep)
+        return [strata_row(base, "term-pairs-soft", data, cf, fo, eval_data, eval_fold, q_eval,
+                           seeds)[0]]
+
+    if new_rows:
+        guarded("term-pairs-soft", soft)
+
+    # strata of two groups of covariates by clustering within the groups (Experiment 2)
+    if new_rows and cell.experiment == 2:
+        access, practice = feature_groups(cell, data.features.shape[1])
+        for rule in ("kmeans", "bottleneck"):
+
+            def groups(rule=rule):
+                parts = [DistributionEncoder(k=2, rule=rule, seed=rep,
+                                             make_model=lambda c=cols: LogisticRelevance(1.0, c))
+                         for cols in (access, practice)]
+                cf, fo = crossfit(data, ProductEncoder(parts), folds=2, seed=rep)
+                return [strata_row(base, f"{rule}-groups", data, cf, fo, eval_data, eval_fold,
+                                   q_eval, seeds)[0]]
+
+            guarded(f"{rule}-groups", groups)
+
+    # intervals for PN and PS, and the sensitivity of the interval for PNS
+    for name in ("plain", "bottleneck-logistic"):
+        if name not in ctx or by_name[name].get("error"):
+            continue
+        g, fo, train_g, _ = ctx[name]
+        row = by_name[name]
+        try:
+            for qn in ("pn", "ps"):
+                s = selected_term_bounds(data, g, fo, train_g, boot=BOOT, seed=next(seeds),
+                                         quantity=qn)
+                row.update({f"sel_{qn}_lower": s.lower, f"sel_{qn}_upper": s.upper,
+                            f"sel_{qn}_ci_lower": s.ci_lower, f"sel_{qn}_ci_upper": s.ci_upper})
+            arm = stratum_term_bounds(data, g, fo, train_g)
+            row.update(arm_lower=arm.lower, arm_upper=arm.upper, arm_se_lower=arm.se_lower,
+                       arm_se_upper=arm.se_upper, arm_ci_lower=arm.ci_lower,
+                       arm_ci_upper=arm.ci_upper, arm_avg_ci_lower=arm.pooled_ci_lower,
+                       arm_avg_ci_upper=arm.pooled_ci_upper)
+            if cell.experiment == 1:
+                common = next(seeds)
+                for shrink in SHRINKS:
+                    s = selected_term_bounds(data, g, fo, train_g, boot=BOOT, seed=common,
+                                             shrink=shrink)
+                    tag = f"shrink{int(shrink)}"
+                    row.update({f"{tag}_lower": s.lower, f"{tag}_upper": s.upper,
+                                f"{tag}_ci_lower": s.ci_lower, f"{tag}_ci_upper": s.ci_upper})
+                for min_arm in MIN_ARMS:
+                    s = selected_term_bounds(data, g, fo, train_g, boot=BOOT, seed=common,
+                                             min_arm=min_arm)
+                    tag = f"minarm{int(min_arm)}"
+                    row.update({f"{tag}_lower": s.lower, f"{tag}_upper": s.upper,
+                                f"{tag}_ci_lower": s.ci_lower, f"{tag}_ci_upper": s.ci_upper})
+        except Exception as exc:  # recorded in the row of the estimator
+            row["added_error"] = f"{type(exc).__name__}: {exc}"
+    return out
 
 
 def apply_pooling(g: np.ndarray, g_eval: np.ndarray, min_weight: float) -> np.ndarray:
@@ -433,7 +806,14 @@ def main() -> None:
     ap.add_argument("--only", default="",
                     help="comma-separated parts of cell tags; other cells are skipped (harness test)")
     ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "results"))
+    ap.add_argument("--cell", default="",
+                    help="run the one cell with this tag and write its part only (job arrays)")
+    ap.add_argument("--list", action="store_true", help="print the tags of all cells and stop")
     args = ap.parse_args()
+    if args.list:
+        for cell in cells_exp1() + cells_exp2() + cells_exp3():
+            print(cell_tag(cell))
+        return
     only = [s for s in args.only.split(",") if s]
     out = Path(args.out)
     (out / "tables").mkdir(parents=True, exist_ok=True)
@@ -445,6 +825,9 @@ def main() -> None:
         plans.append(("exp2", cells_exp2(), args.limit or 200))
     if args.experiment in ("3", "all"):
         plans.append(("exp3", cells_exp3(), args.limit or 200))
+    if args.cell:
+        plans = [(label, [c for c in cells if cell_tag(c) == args.cell], reps)
+                 for label, cells, reps in plans]
     t0 = time.time()
     with ProcessPoolExecutor(args.workers) as ex:
         for label, cells, reps in plans:
@@ -466,8 +849,9 @@ def main() -> None:
                 frames.append(pd.read_csv(part, dtype={"error": str}))
                 print(f"{label}: cell {i + 1}/{len(cells)} ({cell_tag(cell)}), "
                       f"{time.time() - t0:.0f}s", flush=True)
-            pd.concat(frames, ignore_index=True).to_csv(
-                out / "tables" / f"{label}-replicates.csv", index=False)
+            if not args.cell:
+                pd.concat(frames, ignore_index=True).to_csv(
+                    out / "tables" / f"{label}-replicates.csv", index=False)
 
 
 if __name__ == "__main__":
