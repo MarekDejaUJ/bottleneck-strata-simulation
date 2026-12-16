@@ -493,7 +493,7 @@ class ReachPracticeBottleneck:
                            cm, link, rel, it, converged, history)
 
     def anneal(self, betas, k_a_max=4, k_m_max=4, perturbation=0.05, merge_tol=1e-4,
-               seed=None, max_iter=300) -> list[RPRSolution]:
+               seed=None, max_iter=300, split="first", min_share=0.01) -> list[RPRSolution]:
         """Deterministic annealing with duplication of both regime variables.
 
         ``betas`` is the increasing schedule; ``k_a_max`` and ``k_m_max`` cap the
@@ -502,21 +502,41 @@ class ReachPracticeBottleneck:
         encoder columns merged into one regime, ``seed`` the seed of the perturbation and
         ``max_iter`` the limit of every call of :meth:`iterate`. The result holds one
         :class:`RPRSolution` per value of ``betas``.
+
+        ``split`` decides which regimes are copied when the cap allows fewer copies than
+        there are regimes. ``"first"`` copies the first regimes. ``"best"`` tries every
+        choice of the regimes to copy, of both regime variables together, and keeps the
+        choice whose solution has the smallest value of the objective; after every value
+        of ``beta`` it also removes the regimes whose share of the persons is below
+        ``min_share``, so a copy that ends nearly empty frees its place for a later split.
         """
+        if split not in ("first", "best"):
+            raise ValueError('split is "first" or "best"')
         rng = np.random.default_rng(seed)
         n = self.q.shape[0]
         enc_a = np.ones((n, 1))
         enc_m = np.ones((n, 1))
+        floor = 1e-12 if split == "first" else min_share
         path = []
         for beta in np.asarray(betas, float):
-            enc_a = _duplicate(enc_a, k_a_max, perturbation, rng)
-            enc_m = _duplicate(enc_m, k_m_max, perturbation, rng)
-            sol = self.iterate(enc_a, enc_m, beta, max_iter=max_iter)
-            enc_a = _merge(sol.enc_a, self.p_a, merge_tol)
-            enc_m = _merge(sol.enc_m, self.p_m, merge_tol)
-            sol = self.iterate(enc_a, enc_m, beta, max_iter=max_iter)
-            enc_a = sol.enc_a[:, (self.p_a @ sol.enc_a) > 1e-12]
-            enc_m = sol.enc_m[:, (self.p_m @ sol.enc_m) > 1e-12]
+            if split == "first":
+                pairs = [(_duplicate(enc_a, k_a_max, perturbation, rng),
+                          _duplicate(enc_m, k_m_max, perturbation, rng))]
+            else:
+                pairs = list(itertools.product(
+                    _duplicate_choices(enc_a, k_a_max, perturbation, rng),
+                    _duplicate_choices(enc_m, k_m_max, perturbation, rng)))
+            best = None
+            for dup_a, dup_m in pairs:
+                sol = self.iterate(dup_a, dup_m, beta, max_iter=max_iter)
+                cand_a = _merge(sol.enc_a, self.p_a, merge_tol)
+                cand_m = _merge(sol.enc_m, self.p_m, merge_tol)
+                sol = self.iterate(cand_a, cand_m, beta, max_iter=max_iter)
+                if best is None or sol.lagrangian < best.lagrangian:
+                    best = sol
+            sol = best
+            enc_a = sol.enc_a[:, (self.p_a @ sol.enc_a) > floor]
+            enc_m = sol.enc_m[:, (self.p_m @ sol.enc_m) > floor]
             path.append(sol)
         return path
 
@@ -541,6 +561,24 @@ def _duplicate(enc, k_max, perturbation, rng):
     dup = np.concatenate([enc * (0.5 + perturbation * eps), enc * (0.5 - perturbation * eps)],
                          axis=1)[:, :k_max]
     return dup / dup.sum(axis=1, keepdims=True)
+
+
+def _duplicate_choices(enc, k_max, perturbation, rng):
+    """Every way of copying regimes of ``enc`` within the cap ``k_max``: all regimes when
+    the cap allows, otherwise every choice of ``k_max - k`` regimes of the ``k``."""
+    k = enc.shape[1]
+    if k >= k_max:
+        return [enc]
+    if 2 * k <= k_max:
+        return [_duplicate(enc, k_max, perturbation, rng)]
+    out = []
+    for chosen in itertools.combinations(range(k), k_max - k):
+        eps = rng.uniform(-0.5, 0.5, size=(enc.shape[0], len(chosen)))
+        dup = enc.copy()
+        dup[:, list(chosen)] = enc[:, list(chosen)] * (0.5 + perturbation * eps)
+        dup = np.concatenate([dup, enc[:, list(chosen)] * (0.5 - perturbation * eps)], axis=1)
+        out.append(dup / dup.sum(axis=1, keepdims=True))
+    return out
 
 
 def _merge(enc, p_u, tol):

@@ -35,7 +35,9 @@ class RegimeDGP:
     probability of every binary feature in every regime, and ``type_probs`` the
     probabilities of the response types never, helped, hurt and always in every regime.
     ``choice_base`` is the logit of choosing ``x = 1`` in every regime; ``confounding`` is
-    added to the logit for helped persons and subtracted for hurt persons. ``pi`` holds
+    added to the logit for helped persons and subtracted for hurt persons (selection on
+    the effect), and ``level_selection`` is added to the logit for always persons and
+    subtracted for never persons (selection on the level of the outcome). ``pi`` holds
     the allocation probabilities of the forced arm of ``x'``, of the forced arm of ``x``
     and of the free-choice arm. ``decoy_probs`` holds the feature probabilities of decoy
     clusters, which are independent of the regimes and of the response types.
@@ -48,6 +50,7 @@ class RegimeDGP:
     confounding: float  # added to the logit for helped, subtracted for hurt
     pi: np.ndarray  # (3,) forced x' arm, forced x arm, choice arm
     decoy_probs: np.ndarray | None = None  # (n_decoy_clusters, d_decoy) feature probabilities
+    level_selection: float = 0.0  # added to the logit for always, subtracted for never
 
     @property
     def k(self) -> int:
@@ -56,7 +59,8 @@ class RegimeDGP:
 
     def choice_prob(self) -> np.ndarray:
         """P(X^o = 1 | regime, type), shape (k, 4)."""
-        shift = np.array([0.0, 1.0, -1.0, 0.0]) * self.confounding
+        shift = (np.array([0.0, 1.0, -1.0, 0.0]) * self.confounding
+                 + np.array([-1.0, 0.0, 0.0, 1.0]) * self.level_selection)
         return _sigmoid(self.choice_base[:, None] + shift[None, :])
 
     def regime_margins(self) -> list[Margins]:
@@ -150,7 +154,7 @@ def make_regime_dgp(k: int = 3, d_signal: int = 12, d_noise: int = 8, separation
                     choice_base: Sequence[float] | None = None,
                     type_probs: Sequence[Sequence[float]] | None = None,
                     decoy_clusters: int = 0, d_decoy: int = 0, decoy_separation: float = 0.9,
-                    seed: int = 0) -> RegimeDGP:
+                    seed: int = 0, level_selection: float = 0.0) -> RegimeDGP:
     """A regime DGP with controlled separation, heterogeneity and confounding.
 
     Every regime has a binary prototype over the ``d_signal`` signal features; a feature
@@ -168,6 +172,9 @@ def make_regime_dgp(k: int = 3, d_signal: int = 12, d_noise: int = 8, separation
     ``k`` is the number of regimes, which have equal probabilities, and ``d_noise`` the
     number of noise features. ``pi`` holds the allocation probabilities of the design
     arms and ``seed`` seeds the prototypes of the regimes and of the decoy clusters.
+    ``confounding`` raises the logit of choosing ``x = 1`` for helped persons and lowers it
+    for hurt persons, and ``level_selection`` raises it for always persons and lowers it
+    for never persons (:class:`RegimeDGP`).
     """
     rng = np.random.default_rng(seed)
     protos = rng.integers(0, 2, size=(k, d_signal))
@@ -201,7 +208,7 @@ def make_regime_dgp(k: int = 3, d_signal: int = 12, d_noise: int = 8, separation
         dp = rng.integers(0, 2, size=(decoy_clusters, d_decoy))
         decoy = np.where(dp == 1, (1 + decoy_separation) / 2, (1 - decoy_separation) / 2)
     return RegimeDGP(np.full(k, 1.0 / k), feature_probs, tp, cb, confounding,
-                     np.asarray(pi, dtype=float), decoy)
+                     np.asarray(pi, dtype=float), decoy, level_selection)
 
 
 def make_two_regime_dgp(d_signal: int = 8, d_noise: int = 2, separation: float = 0.6,
@@ -684,4 +691,5 @@ def with_covariate_arms(dgp: RegimeDGP, columns: Sequence[int], strength: float 
     coef = np.zeros((3, d))
     coef[:, cols] = rng.normal(size=(3, len(cols))) * strength
     return CovariateArmDGP(dgp.regime_probs, dgp.feature_probs, dgp.type_probs,
-                           dgp.choice_base, dgp.confounding, dgp.pi, dgp.decoy_probs, coef)
+                           dgp.choice_base, dgp.confounding, dgp.pi, dgp.decoy_probs,
+                           dgp.level_selection, coef)

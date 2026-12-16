@@ -1,8 +1,8 @@
 {
-  "title": "Latent-class selection of binding terms: simulation study and application (data and code)",
+  "title": "When treatment choice narrows bounds on probabilities of causation: simulation study and application (data and code)",
   "upload_type": "dataset",
-  "version": "4.1.0",
-  "description": "<p>Data and code of the simulation study and of the application in Marek Deja, <em>Latent-class selection of binding terms for bounds on probabilities of causation in randomized designs with a free-choice arm</em> (manuscript): two protocols, the scripts, 58 result tables of nine simulation experiments on seventeen questions fixed before their runs and on two additional checks specified after the results, and ibstrata 0.6.1, the Python package of the method, with its tests and documentation. The application bounds the probability of persuasion by an account of abortion care in public survey data of Testa, Schenk and Essel (2025, Harvard Dataverse, https://doi.org/10.7910/DVN/3BSS5C, CC0 1.0), with the analysis file and eight result tables. The protocols, the README and the result tables are licensed under CC BY 4.0, the analysis file of the application stays under CC0 1.0, and the scripts and ibstrata are licensed under the GNU General Public License, version 3 or later.</p>",
+  "version": "5.0.0",
+  "description": "<p>The archive contains the data and code for the simulation study and application in Marek Deja, <em>When treatment choice narrows bounds on probabilities of causation</em> (manuscript). The simulation study covers 29 questions in 11 experiments and includes 73 result tables. Protocol version 5 compares three arms with a two-arm design of the same size and includes dual bounds from the published package dualbounds 2.0.0.</p><p>The application bounds the probability of persuasion by an account of abortion care using public survey data from Testa, Schenk and Essel (2025, Harvard Dataverse, https://doi.org/10.7910/DVN/3BSS5C). The archive includes the analysis file and 15 application result tables for 11 questions and checks.</p><p>The archive also contains both protocols, the scripts, the comparator requirements and ibstrata 0.11.0 with tests and documentation. CC BY 4.0 covers the protocols, README and result tables. The analysis file retains the source data license, CC0 1.0. The GNU General Public License, version 3 or later, covers the scripts and ibstrata.</p>",
   "creators": [
     {
       "name": "Deja, Marek",
@@ -26,7 +26,9 @@
     "information bottleneck",
     "covariate stratification",
     "simulation study",
-    "survey experiment"
+    "survey experiment",
+    "two-arm design",
+    "dual bounds"
   ],
   "related_identifiers": [
     {

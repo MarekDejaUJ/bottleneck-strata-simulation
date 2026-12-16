@@ -26,14 +26,15 @@ def _conditional(q: np.ndarray, pi: np.ndarray) -> np.ndarray:
     return q / np.asarray(pi, dtype=float)[arm_index(2, 2)][None, :]
 
 
-def term_values(q: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1
-                ) -> tuple[np.ndarray, np.ndarray]:
+def term_values(q: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1,
+                arms: str = "all") -> tuple[np.ndarray, np.ndarray]:
     """Values of the four lower and the four upper terms at every row of ``q``.
 
     ``pi`` holds the allocation probabilities of the three design arms; ``x`` and ``y``
-    are the indices of the treatment and of the outcome of interest.
+    are the indices of the treatment and of the outcome of interest. ``arms = "forced"`` restricts the terms to the terms of the two forced-treatment
+    arms (:func:`ibstrata.stratify.pns_terms`).
     """
-    a_lo, a_hi = pns_terms(x, y)
+    a_lo, a_hi = pns_terms(x, y, arms)
     p = _conditional(q, pi)
     return p @ a_lo.T, p @ a_hi.T
 

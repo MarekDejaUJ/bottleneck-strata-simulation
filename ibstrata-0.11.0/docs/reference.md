@@ -96,7 +96,7 @@ The top-level package holds the version string. Importing `ibstrata` imports no 
 ### `__version__`
 
 ```python
-__version__ = "0.6.0"
+__version__ = "0.11.0"
 ```
 
 `__version__` is the version of the package as a string in the notation of PEP 440.
@@ -1642,10 +1642,10 @@ def iterate(self, enc_a, enc_m, beta, max_iter=300, tol=1e-8,
 
 ```python
 def anneal(self, betas, k_a_max=4, k_m_max=4, perturbation=0.05, merge_tol=1e-4,
-           seed=None, max_iter=300) -> list[RPRSolution]
+           seed=None, max_iter=300, split="first", min_share=0.01) -> list[RPRSolution]
 ```
 
-`anneal` runs deterministic annealing with duplication of both regime variables. The path starts from one reach regime and one practice regime. At every `beta` the regimes of each variable are duplicated and perturbed while the count stays under the cap, the encoders are iterated, the copies with equal normalized encoder columns are merged and empty regimes dropped, and the encoders are iterated again.
+`anneal` runs deterministic annealing with duplication of both regime variables. The path starts from one reach regime and one practice regime. At every `beta` the regimes of each variable are duplicated and perturbed while the count stays under the cap, the encoders are iterated, the copies with equal normalized encoder columns are merged and empty regimes dropped, and the encoders are iterated again. When the cap allows fewer copies than there are regimes, `split = "first"` copies the first regimes; `split = "best"` iterates every choice of the regimes to copy, of both variables together, keeps the choice whose solution has the smallest value of the objective, and after every `beta` drops the regimes whose share of the persons is below `min_share`, so a copy that ends nearly empty frees its place for a later split.
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -1656,6 +1656,8 @@ def anneal(self, betas, k_a_max=4, k_m_max=4, perturbation=0.05, merge_tol=1e-4,
 | `merge_tol` | `float` | `1e-4` | Two copies merge when the encoder columns, each scaled to sum to one, differ by less than `merge_tol` in every row. |
 | `seed` | `int` or `None` | `None` | Seed of the perturbation. `None` draws a seed from the operating system. |
 | `max_iter` | `int` | `300` | Largest number of sweeps of each call of `iterate`. |
+| `split` | `str` | `"first"` | Rule for the regimes copied when the cap binds: `"first"` or `"best"`. Another value raises `ValueError`. |
+| `min_share` | `float` | `0.01` | With `split = "best"`, the smallest share of the persons a regime keeps after every `beta`; smaller regimes are dropped. Unused with `"first"`, which drops empty regimes only. |
 
 **Returns.** A list with one `RPRSolution` per value of `betas`; the last element is the solution at the end of the schedule.
 
@@ -1952,7 +1954,7 @@ def fit(self, data: Design) -> LogisticRelevance
 
 **Returns.** The fitted model.
 
-**Raises.** `ValueError` when a design arm holds no person.
+**Raises.** `ValueError` when a design arm of positive allocation probability holds no person. An arm of allocation probability zero, the free-choice arm of a two-arm design, gets no regression, and the fitted distributions give its cells the probability zero.
 
 #### `LogisticRelevance.predict`
 
@@ -2065,6 +2067,8 @@ class ReachPracticeEncoder:
     betas: Sequence[float] = tuple(np.geomspace(0.5, 3000, 50))
     seed: int = 0
     weighted: bool = True
+    starts: int = 1
+    split: str = "first"
     _fa: np.ndarray | None = None
     _fm: np.ndarray | None = None
     _wa: np.ndarray | None = None
@@ -2085,6 +2089,8 @@ class ReachPracticeEncoder:
 | `betas` | sequence of `float` | 50 values from 0.5 to 3000 in geometric steps | Annealing schedule. |
 | `seed` | `int` | `0` | Seed of the annealing. |
 | `weighted` | `bool` | `True` | `True` weights the features of each group in the distances by `relevance_weights`. |
+| `starts` | `int` | `1` | Number of runs of the annealing: the first with `seed`, run `j` with the seed sequence `(seed, j)`. The fit keeps the solution with the smallest value of the objective (`RPRSolution.lagrangian`) at the end of the schedule. A value below 1 raises `ValueError`. |
+| `split` | `str` | `"first"` | Rule of the annealing for the regimes copied when the cap binds, passed to `ReachPracticeBottleneck.anneal`: `"first"` (the rule of 0.7.0) or `"best"`. |
 
 #### `ReachPracticeEncoder.fit`
 
@@ -2092,7 +2098,7 @@ class ReachPracticeEncoder:
 def fit(self, data: Design) -> ReachPracticeEncoder
 ```
 
-`fit` builds the two nearest-neighbor smoothers, runs `ReachPracticeBottleneck.anneal` with the caps `k_a` and `k_m` and keeps the solution at the end of the schedule.
+`fit` builds the two nearest-neighbor smoothers, runs `ReachPracticeBottleneck.anneal` with the caps `k_a` and `k_m` `starts` times and keeps the solution at the end of the schedule with the smallest value of the objective. With `starts = 1` the fit equals the fit of 0.7.0.
 
 | Argument | Type | Default | Meaning |
 |---|---|---|---|
@@ -2582,7 +2588,7 @@ def imbens_manski(lower: float, upper: float, se_lower: float, se_upper: float,
 ### `pns_terms`
 
 ```python
-def pns_terms(x: int = 1, y: int = 1) -> tuple[np.ndarray, np.ndarray]
+def pns_terms(x: int = 1, y: int = 1, arms: str = "all") -> tuple[np.ndarray, np.ndarray]
 ```
 
 `pns_terms` returns the coefficients of the four lower and the four upper terms of the Tian-Pearl PNS bounds on the arm-conditional cell probabilities of a binary design (the layout of `ibstrata.bounds.arms`, every arm normalized to one). The lower bound is the largest of the lower terms and the upper bound the smallest of the upper terms. With `P(y) = P(x, y) + P(x', y)`, the terms are:
@@ -2598,6 +2604,7 @@ def pns_terms(x: int = 1, y: int = 1) -> tuple[np.ndarray, np.ndarray]
 |---|---|---|---|
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
+| `arms` | `str` | `"all"` | Terms of the bounds: `"all"` for the Tian-Pearl terms of all design arms, `"forced"` for the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, valid without the free-choice arm and without the assumption on the mode of assignment. |
 
 **Returns.** A tuple `(lower, upper)` of two arrays of shape `(4, 8)`. Row `i` holds the coefficients of term `i` on the eight cells, so `lower @ p` and `upper @ p` give the values of the terms at a vector `p` of arm-conditional cell probabilities.
 
@@ -3197,8 +3204,8 @@ def term_scores(data: Design, lower_term: np.ndarray, upper_term: np.ndarray,
 ### `fitted_terms`
 
 ```python
-def fitted_terms(fitted: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1
-                 ) -> tuple[np.ndarray, np.ndarray]
+def fitted_terms(fitted: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1,
+                 arms: str = "all") -> tuple[np.ndarray, np.ndarray]
 ```
 
 `fitted_terms` returns the binding lower and upper term at every row of fitted distributions of the arm-augmented outcome: the lower term with the largest value and the upper term with the smallest value, the first index among equal values.
@@ -3209,14 +3216,18 @@ def fitted_terms(fitted: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1
 | `pi` | array of shape `(3,)` | required | Allocation probabilities of the design arms. |
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
+| `arms` | `str` | `"all"` | Terms of the bounds: `"all"` for the Tian-Pearl terms of all design arms, `"forced"` for the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, valid without the free-choice arm and without the assumption on the mode of assignment. |
 
 **Returns.** A tuple `(lower_term, upper_term)` of two integer arrays of shape `(rows,)` with values from 0 to 3.
+
+**Raises.** `ValueError` when a forced-treatment arm has the allocation probability zero. The cells of an arm of allocation probability zero enter with the probability zero. A design whose free-choice arm has the allocation probability zero (a two-arm design) serves `arms = "forced"` only; `arms = "all"` raises `ValueError` for such a design.
 
 ### `term_fits`
 
 ```python
 def term_fits(fitted: np.ndarray, lower_term: np.ndarray, upper_term: np.ndarray,
-              pi: np.ndarray, x: int = 1, y: int = 1) -> tuple[np.ndarray, np.ndarray]
+              pi: np.ndarray, x: int = 1, y: int = 1, arms: str = "all"
+              ) -> tuple[np.ndarray, np.ndarray]
 ```
 
 `term_fits` returns the fitted means of the scores of selected terms: for every person and every design arm, the mean score of the lower term and of the upper term of the person under the fitted distribution of the person in the arm. The fitted means serve as the adjustment of `score_bounds`.
@@ -3229,8 +3240,11 @@ def term_fits(fitted: np.ndarray, lower_term: np.ndarray, upper_term: np.ndarray
 | `pi` | array of shape `(3,)` | required | Allocation probabilities of the design arms. |
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
+| `arms` | `str` | `"all"` | Terms of the bounds: `"all"` for the Tian-Pearl terms of all design arms, `"forced"` for the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, valid without the free-choice arm and without the assumption on the mode of assignment. |
 
-**Returns.** A tuple `(lower_fit, upper_fit)` of two arrays of shape `(n, 3)`, one column per design arm; the arguments `lower_fit` and `upper_fit` of `score_bounds`.
+**Returns.** A tuple `(lower_fit, upper_fit)` of two arrays of shape `(n, 3)`, one column per design arm; the arguments `lower_fit` and `upper_fit` of `score_bounds`. The column of an arm of allocation probability zero holds zeros.
+
+**Raises.** `ValueError` when a forced-treatment arm has the allocation probability zero. A design whose free-choice arm has the allocation probability zero (a two-arm design) serves `arms = "forced"` only; `arms = "all"` raises `ValueError` for such a design.
 
 ### `stratum_scores`
 
@@ -3303,7 +3317,7 @@ class TermBounds:
 def score_bounds(data: Design, lower_score: np.ndarray, upper_score: np.ndarray,
                  fold_of: np.ndarray, level: float = 0.95,
                  weights: np.ndarray | None = None, lower_fit: np.ndarray | None = None,
-                 upper_fit: np.ndarray | None = None) -> TermBounds
+                 upper_fit: np.ndarray | None = None, weighting: str = "hajek") -> TermBounds
 ```
 
 `score_bounds` returns estimates and intervals from scores of terms selected out of fold. An estimate is the sum over the design arms of the weighted mean score in the arm. With fitted means, the estimate is the mean over all persons of the fitted means summed over the arms, plus the arm means of the residuals of the scores from the fitted mean of the arm of the person.
@@ -3318,6 +3332,7 @@ def score_bounds(data: Design, lower_score: np.ndarray, upper_score: np.ndarray,
 | `weights` | array of shape `(n,)` or `None` | `None` | Inverse probabilities of the design arm of every person given the covariates. |
 | `lower_fit` | array of shape `(n, arms)` or `None` | `None` | Fitted means of the lower scores from the persons outside the fold, one column per design arm. `None` gives the estimate without adjustment. |
 | `upper_fit` | array of shape `(n, arms)` or `None` | `None` | Fitted means of the upper scores. |
+| `weighting` | `str` | `"hajek"` | Form of the weighted arm means: `"hajek"` normalizes the weighted mean of a design arm by the sum of the weights in the arm; `"horvitz-thompson"` takes the mean over all persons of the weighted scores, unbiased given the persons outside the fold when `weights` are the exact inverse probabilities, which it requires. |
 
 **Returns.** A `TermBounds` object.
 
@@ -3332,7 +3347,7 @@ def stratum_term_bounds(data: Design, memberships: np.ndarray, fold_of: np.ndarr
                         train_memberships: Sequence[np.ndarray] | None = None,
                         shrink: float = 20.0, level: float = 0.95,
                         weights: np.ndarray | None = None, x: int = 1, y: int = 1,
-                        adjust: bool = True) -> TermBounds
+                        adjust: bool = True, weighting: str = "hajek") -> TermBounds
 ```
 
 `stratum_term_bounds` estimates the stratified bounds on PNS with the binding terms of every stratum selected out of fold, as sums of arm means with standard errors in closed form: `stratum_scores` followed by `score_bounds`. The target is the target of `selected_term_bounds` in `ibstrata.stratify`. No stratum is merged, because a stratum enters through the scores of the persons of the stratum alone.
@@ -3349,6 +3364,7 @@ def stratum_term_bounds(data: Design, memberships: np.ndarray, fold_of: np.ndarr
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
 | `adjust` | `bool` | `True` | `True` adjusts the estimates by the stratum proportions of the persons outside the fold, removing the variance from unequal shares of the strata in the design arms. |
+| `weighting` | `str` | `"hajek"` | Form of the weighted arm means: `"hajek"` normalizes the weighted mean of a design arm by the sum of the weights in the arm; `"horvitz-thompson"` takes the mean over all persons of the weighted scores, unbiased given the persons outside the fold when `weights` are the exact inverse probabilities, which it requires. |
 
 **Returns.** A `TermBounds` object.
 
@@ -3472,7 +3488,8 @@ class SimultaneousInterval:
 
 ```python
 def simultaneous_interval(data: Design, level: float = 0.95, draws: int = 4000,
-                          seed: int = 0, x: int = 1, y: int = 1) -> SimultaneousInterval
+                          seed: int = 0, x: int = 1, y: int = 1,
+                          arms: str = "all") -> SimultaneousInterval
 ```
 
 `simultaneous_interval` returns the interval for PNS without strata which keeps the level at the ends of the identified set when terms of a bound are close or tied. Every term of a bound is an affine function of the sample proportions of the design arms. For the lower end the critical value is the `level` quantile of the largest standardized error among the lower terms, drawn from the normal distribution with the estimated correlation of the terms; the upper end is treated in the same way with the upper terms.
@@ -3485,10 +3502,11 @@ def simultaneous_interval(data: Design, level: float = 0.95, draws: int = 4000,
 | `seed` | `int` | `0` | Seed of the draws. |
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
+| `arms` | `str` | `"all"` | Terms of the bounds: `"all"` for the Tian-Pearl terms of all design arms, `"forced"` for the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, valid without the free-choice arm and without the assumption on the mode of assignment. |
 
 **Returns.** A `SimultaneousInterval` object.
 
-**Raises.** `ValueError` unless the design has a binary treatment and a binary outcome; `ValueError` when a design arm holds fewer than two persons.
+**Raises.** `ValueError` unless the design has a binary treatment and a binary outcome; `ValueError` when a design arm of positive allocation probability holds fewer than two persons; `ValueError` when an arm of allocation probability zero holds persons. A design whose free-choice arm has the allocation probability zero (a two-arm design) serves `arms = "forced"` only; `arms = "all"` raises `ValueError` for such a design.
 
 **Statistical meaning.** With probability `level` in large samples no lower term exceeds the population value of the term by more than the critical value times the standard error, and likewise for the upper terms. A parameter at one end of the identified set is therefore covered with probability at least `level`. The test suite checks the coverage of both ends in a population with tied terms. The interval reads no covariates, so the identified set is the set of the bounds without covariates.
 
@@ -3584,7 +3602,7 @@ def normal_interval(lower: float, upper: float, se_lower: float, se_upper: float
 ```python
 def fold_scores(data: Design, fold_of: np.ndarray, maps: Sequence[tuple[str, object] | None],
                 shrink: float = 20.0, weights: np.ndarray | None = None,
-                x: int = 1, y: int = 1
+                x: int = 1, y: int = 1, arms: str = "all"
                 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]
 ```
 
@@ -3599,10 +3617,11 @@ def fold_scores(data: Design, fold_of: np.ndarray, maps: Sequence[tuple[str, obj
 | `weights` | array of shape `(n,)` or `None` | `None` | Inverse probabilities of the design arm of every person given the covariates; the selection of the terms of strata reads weighted proportions. |
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
+| `arms` | `str` | `"all"` | Terms of the bounds: `"all"` for the Tian-Pearl terms of all design arms, `"forced"` for the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, valid without the free-choice arm and without the assumption on the mode of assignment. |
 
 **Returns.** A tuple `(lower_score, upper_score, lower_fit, upper_fit)`: two arrays of shape `(n,)` and two arrays of shape `(n, 3)`, the arguments of `score_bounds`.
 
-**Raises.** `ValueError` unless the design has a binary treatment and a binary outcome; `ValueError` unless `maps` holds one map per fold; `ValueError` for a map of another form.
+**Raises.** `ValueError` unless the design has a binary treatment and a binary outcome; `ValueError` unless `maps` holds one map per fold; `ValueError` for a map of another form. A design whose free-choice arm has the allocation probability zero (a two-arm design) serves `arms = "forced"` only; `arms = "all"` raises `ValueError` for such a design.
 
 **Statistical meaning.** A fold can take any map fixed without the persons of the fold, so the family and the size of the map can differ between the folds, for example after a choice inside the fitting sample with the functions of `ibstrata.choice`. The estimates of `score_bounds` on the scores stay valid.
 
@@ -3611,8 +3630,8 @@ def fold_scores(data: Design, fold_of: np.ndarray, maps: Sequence[tuple[str, obj
 ```python
 def map_bounds(train: Design, fold_map: tuple[str, object] | None, new: Design,
                distributions: np.ndarray, shrink: float = 20.0,
-               weights: np.ndarray | None = None, x: int = 1, y: int = 1
-               ) -> tuple[float, float]
+               weights: np.ndarray | None = None, x: int = 1, y: int = 1,
+               arms: str = "all") -> tuple[float, float]
 ```
 
 `map_bounds` returns the bounds of a selection map at given distributions of the arm-augmented outcome: the means over the persons of `new` of the selected lower term and of the selected upper term at the distributions.
@@ -3627,10 +3646,11 @@ def map_bounds(train: Design, fold_map: tuple[str, object] | None, new: Design,
 | `weights` | array of shape `(train.n,)` or `None` | `None` | Weights of the persons of `train`. |
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
+| `arms` | `str` | `"all"` | Terms of the bounds: `"all"` for the Tian-Pearl terms of all design arms, `"forced"` for the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, valid without the free-choice arm and without the assumption on the mode of assignment. |
 
 **Returns.** A tuple `(lower, upper)` of two `float` values.
 
-**Raises.** `ValueError` unless `train` has a binary treatment and a binary outcome; `ValueError` unless `distributions` holds one row per person of `new`; `ValueError` for a map of another form.
+**Raises.** `ValueError` unless `train` has a binary treatment and a binary outcome; `ValueError` unless `distributions` holds one row per person of `new`; `ValueError` for a map of another form. The cells of an arm of allocation probability zero enter with the probability zero. A design whose free-choice arm has the allocation probability zero (a two-arm design) serves `arms = "forced"` only; `arms = "all"` raises `ValueError` for such a design.
 
 **Statistical meaning.** With exact distributions the result is the population value of the bounds of the map, the target of the estimates of `score_bounds` in the fold the map serves. The population value of every map lies at or outside the bounds of the full covariates; the test suite checks the property.
 
@@ -3695,8 +3715,8 @@ All functions take rows of distributions of the arm-augmented outcome of a binar
 ### `term_values`
 
 ```python
-def term_values(q: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1
-                ) -> tuple[np.ndarray, np.ndarray]
+def term_values(q: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1,
+                arms: str = "all") -> tuple[np.ndarray, np.ndarray]
 ```
 
 `term_values` returns the values of the four lower and the four upper terms of the PNS bounds at every row of `q`.
@@ -3707,6 +3727,7 @@ def term_values(q: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1
 | `pi` | array of shape `(3,)` | required | Allocation probabilities of the design arms. |
 | `x` | `int` | `1` | Index of the treatment of interest. |
 | `y` | `int` | `1` | Index of the outcome of interest. |
+| `arms` | `str` | `"all"` | Terms of the bounds: `"all"` for the Tian-Pearl terms of all design arms, `"forced"` for the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, valid without the free-choice arm and without the assumption on the mode of assignment. |
 
 **Returns.** A tuple `(lower, upper)` of two arrays of shape `(rows, 4)` in the order of `pns_terms`. The largest lower value of a row is the lower bound at the row and the smallest upper value the upper bound.
 
@@ -3963,7 +3984,7 @@ def fit(self, data: Design, start: np.ndarray | None = None) -> LatentClassRelev
 
 **Returns.** The fitted model, with `coef_`, `intercept_`, `cells_` and `history_` set.
 
-**Raises.** `ValueError` when `k` is under one; `ValueError` when a design arm holds no person; `ValueError` unless `start` has one row per person and at most `k` columns.
+**Raises.** `ValueError` when `k` is under one; `ValueError` when a design arm of positive allocation probability holds no person; `ValueError` unless `start` has one row per person and at most `k` columns. An arm of allocation probability zero, the free-choice arm of a two-arm design, keeps uniform class distributions, and the fitted distributions give its cells the probability zero.
 
 **Statistical meaning.** Every iteration raises the penalized likelihood recorded in `history_`; the test suite checks the rise. EM finds a local optimum which depends on the starting memberships. On populations of regimes the test suite finds a smaller error of the fitted distributions than under the logistic relevance model.
 
@@ -4214,6 +4235,158 @@ def choose_family(gains: Mapping[Hashable, Mapping[int, tuple[float, float]]],
 
 **Returns.** A tuple `(family, numbers)`: the family with the largest value, the first one among equals, and the dictionary of the chosen number of every family. The family is `None` when no family has a positive value, the case of one pair of terms for all persons.
 
+## `ibstrata.twostage`
+
+The module holds the two-stage selection of binding terms. A reach-practice bottleneck (`ReachPracticeEncoder` in `ibstrata.stratify`) compresses the pre-treatment features into the memberships of the reach and practice regimes. A latent class model of the arm-augmented outcome (`LatentClassRelevance` in `ibstrata.latent`) with the memberships as its covariates gives the fitted distribution of every person, and the binding Tian-Pearl terms of the person are selected at the fitted distribution (`fold_scores` in `ibstrata.selection`). The latent class model is tuned inside the training sample as in the proposed estimator of the method study. With the selection maps of `two_stage_maps`, `fold_scores`, `score_bounds`, `simultaneous_interval` and `intersect` give the estimates, the intervals and the combined interval, and `label_bounds` with the labels of `aligned_reach_labels` gives the bounds of the reach regimes.
+
+### `K_VALUES`
+
+```python
+K_VALUES = (2, 3, 4, 6)
+```
+
+`K_VALUES` is the tuple of the candidate numbers of classes of `tuned_classes`.
+
+### `LOGISTIC_PENALTIES`
+
+```python
+LOGISTIC_PENALTIES = (1.0, 10.0, 100.0)
+```
+
+`LOGISTIC_PENALTIES` is the tuple of the candidate penalties of the logistic first-stage model whose fitted distributions start the latent class model.
+
+### `CLASS_PENALTIES`
+
+```python
+CLASS_PENALTIES = (1.0, 10.0, 30.0)
+```
+
+`CLASS_PENALTIES` is the tuple of the candidate penalties of the class-membership regression of the latent class model.
+
+### `memberships_design`
+
+```python
+def memberships_design(encoder, data: Design) -> Design
+```
+
+`memberships_design` returns the persons of `data` with the reach and the practice memberships that a fitted bottleneck assigns as their features: the columns of `encoder.regime_memberships(data)`, reach regimes first. Design arms, treatments, outcomes, `m`, `n_y` and `pi` are those of `data`.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `encoder` | fitted `ReachPracticeEncoder` | required | Bottleneck with `regime_memberships(data)`. |
+| `data` | `Design` | required | Persons to map. |
+
+**Returns.** A `Design` with the same persons and the memberships as features.
+
+### `MembershipModel`
+
+```python
+@dataclass
+class MembershipModel:
+    encoder: object
+    model: object
+```
+
+`MembershipModel` is a fitted model whose covariates are the memberships that one fitted bottleneck assigns. A selection map `("person", MembershipModel(encoder, model))` selects the terms of every person at the fitted distribution of `model` at the person's memberships.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `encoder` | fitted `ReachPracticeEncoder` | required | Bottleneck that maps the features to memberships. |
+| `model` | fitted relevance model | required | Model with `predict(data)` fitted on memberships of the same bottleneck. |
+
+#### `MembershipModel.predict`
+
+```python
+def predict(self, data: Design) -> np.ndarray
+```
+
+`predict` maps the persons of `data` through `encoder` with `memberships_design` and returns the fitted distributions of `model`.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `data` | `Design` | required | Persons with the original features. |
+
+**Returns.** An array of shape `(data.n, 8)`: the fitted distribution of the arm-augmented outcome of every person.
+
+### `TunedClasses`
+
+```python
+@dataclass
+class TunedClasses:
+    model: LatentClassRelevance
+    k: int
+    penalty: float
+    logistic_penalty: float
+    fit: dict = field(default_factory=dict)
+```
+
+`TunedClasses` holds the tuned latent class model of one training sample and its choices.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `model` | `LatentClassRelevance` | required | Model fitted on all persons of the training sample. |
+| `k` | `int` | required | Chosen number of classes. |
+| `penalty` | `float` | required | Chosen penalty of the class-membership regression. |
+| `logistic_penalty` | `float` | required | Chosen penalty of the logistic first-stage model of the start. |
+| `fit` | `dict` | `{}` | Log probability of the second half of the inner split for every number of classes, at its chosen penalty. |
+
+### `tuned_classes`
+
+```python
+def tuned_classes(part: Design, split_seed=0, kseed: int = 0,
+                  k_values: Sequence[int] = K_VALUES,
+                  logistic_penalties: Sequence[float] = LOGISTIC_PENALTIES,
+                  class_penalties: Sequence[float] = CLASS_PENALTIES) -> TunedClasses
+```
+
+`tuned_classes` fits the latent class model of the proposed estimator of the method study on the persons of `part`. On the inner split in halves of `inner_split(part, split_seed)`, the logistic first-stage model is fitted on the first half for every penalty of `logistic_penalties` and the penalty with the largest log probability of the second half is kept. For every number of classes of `k_values`, the latent class model starts from the k-means clusters of the fitted distributions of that logistic model, is fitted on the first half for every penalty of `class_penalties`, and the penalty with the largest log probability of the second half is kept. The number of classes with the largest log probability is chosen, and the model is refitted on all persons of `part` from the k-means clusters of the fitted distributions of the logistic model with the chosen penalty fitted on all persons. Ties keep the first candidate.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `part` | `Design` | required | Training sample. |
+| `split_seed` | `int` or `numpy.random.SeedSequence` | `0` | Seed of the inner split. |
+| `kseed` | `int` | `0` | Seed of the k-means clusters of the start. |
+| `k_values` | sequence of `int` | `K_VALUES` | Candidate numbers of classes. |
+| `logistic_penalties` | sequence of `float` | `LOGISTIC_PENALTIES` | Candidate penalties of the logistic first-stage model. |
+| `class_penalties` | sequence of `float` | `CLASS_PENALTIES` | Candidate penalties of the latent class model. |
+
+**Returns.** A `TunedClasses`.
+
+### `two_stage_maps`
+
+```python
+def two_stage_maps(data: Design, fold_of: np.ndarray, encoders: Sequence, split_seeds,
+                   kseed: int = 0) -> tuple[list, list[TunedClasses]]
+```
+
+`two_stage_maps` returns the selection maps of the two-stage estimator, one per fold, in the form of `fold_scores`. The latent class model of fold `f` is fitted by `tuned_classes` on the persons outside the fold, with the memberships that `encoders[f]` assigns to them as covariates; the map of the fold selects the terms of the persons of the fold at the fitted distributions of the model at the memberships of the same bottleneck.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `data` | `Design` | required | All persons. |
+| `fold_of` | integer array | required | Fold of every person. |
+| `encoders` | sequence of fitted `ReachPracticeEncoder` | required | `encoders[f]` is fitted without the persons of fold `f`, in the order of the sorted fold labels, for example the encoders of a `CrossFit`. |
+| `split_seeds` | sequence of seeds | required | `split_seeds[f]` seeds the inner split of fold `f`. |
+| `kseed` | `int` | `0` | Seed of the k-means clusters of the starts. |
+
+**Returns.** A tuple `(maps, tuned)`: the list of maps `("person", MembershipModel)` and the list of `TunedClasses` of the folds.
+
+### `aligned_reach_labels`
+
+```python
+def aligned_reach_labels(encoders: Sequence, data: Design, fold_of: np.ndarray) -> np.ndarray
+```
+
+`aligned_reach_labels` returns the reach regime of every person as a label fixed without the person's fold: the reach regime with the largest membership assigned by the encoder fitted without the fold. The regimes of every further encoder are matched to those of the first encoder by the Hungarian assignment on the agreement `sum_i P_0(t | i) P_f(t' | i)` over all persons; a regime without a partner gets a label of its own, so a label can be missing from a fold.
+
+| Argument | Type | Default | Meaning |
+|---|---|---|---|
+| `encoders` | sequence of fitted `ReachPracticeEncoder` | required | `encoders[f]` is fitted without the persons of fold `f`. |
+| `data` | `Design` | required | All persons. |
+| `fold_of` | integer array | required | Fold of every person. |
+
+**Returns.** An integer array of shape `(data.n,)` with the label of every person, for `label_bounds` in `ibstrata.selection`.
+
 ## `ibstrata.simulate`
 
 The module holds data-generating processes with known probabilities of causation, for a binary treatment and a binary outcome with `x = 1` the treatment of interest. Every person has a response type, the pair of potential outcomes `(Y_{x'}, Y_x)`: never `(0, 0)`, helped `(0, 1)`, hurt `(1, 0)` and always `(1, 1)`. PNS is the share of helped persons. The natural choice of treatment can depend on the response type, which confounds the free-choice arm. The design arms are randomized with known probabilities: the forced arm of `x'`, the forced arm of `x` and the free-choice arm. The population values of PNS, PN and PS and the population margins follow from the parameters without sampling.
@@ -4240,6 +4413,7 @@ class RegimeDGP:
     confounding: float  # added to the logit for helped, subtracted for hurt
     pi: np.ndarray  # (3,) forced x' arm, forced x arm, choice arm
     decoy_probs: np.ndarray | None = None  # (n_decoy_clusters, d_decoy) feature probabilities
+    level_selection: float = 0.0  # added to the logit for always, subtracted for never
 ```
 
 `RegimeDGP` is a population of latent regimes. A person draws a regime, binary pre-treatment features whose probabilities depend on the regime, a response type whose probabilities depend on the regime, and a natural choice of treatment whose probability depends on the regime and the response type.
@@ -4253,6 +4427,9 @@ class RegimeDGP:
 | `confounding` | `float` | required | Shift of the choice logit: added for helped persons and subtracted for hurt persons. |
 | `pi` | array of shape `(3,)` | required | Allocation probabilities: forced arm of `x'`, forced arm of `x`, free-choice arm. |
 | `decoy_probs` | array of shape `(clusters, d_decoy)` or `None` | `None` | Feature probabilities of decoy clusters, independent of the regimes and of the response types. `None` gives a population without decoy features. |
+| `level_selection` | `float` | `0.0` | Shift of the choice logit: added for always persons and subtracted for never persons, a selection on the level of the outcome. Zero gives the populations of versions before 0.11.0. |
+
+With `pi = (1/2, 1/2, 0)` (for example through `dataclasses.replace`), `sample` draws a two-arm design without the free-choice arm of the same population; the free-choice arm then holds no persons, and the selection functions serve the terms of the forced-treatment arms (`arms = "forced"`).
 
 #### `RegimeDGP.k`
 
@@ -4376,7 +4553,7 @@ def make_regime_dgp(k: int = 3, d_signal: int = 12, d_noise: int = 8, separation
                     choice_base: Sequence[float] | None = None,
                     type_probs: Sequence[Sequence[float]] | None = None,
                     decoy_clusters: int = 0, d_decoy: int = 0, decoy_separation: float = 0.9,
-                    seed: int = 0) -> RegimeDGP
+                    seed: int = 0, level_selection: float = 0.0) -> RegimeDGP
 ```
 
 `make_regime_dgp` builds a regime population with controlled separation, heterogeneity and confounding. The regimes have equal probabilities. Every regime has a binary prototype over the signal features, and a signal feature equals the prototype with probability `(1 + separation) / 2`. Noise features have probability 1/2 in every regime. Without explicit shares, the helped share of the regimes spreads `heterogeneity` times between 0.05 and 0.55 around 0.30, the hurt share is `0.05 * (1 - helped)`, and the remaining mass splits equally between never and always.
@@ -4398,6 +4575,7 @@ def make_regime_dgp(k: int = 3, d_signal: int = 12, d_noise: int = 8, separation
 | `d_decoy` | `int` | `0` | Number of decoy features. Decoy features exist when `decoy_clusters` and `d_decoy` are both positive. |
 | `decoy_separation` | `float` | `0.9` | Separation of the decoy clusters in the decoy features: a strong feature structure without information about the effect. |
 | `seed` | `int` | `0` | Seed of the prototypes of the regimes and of the decoy clusters. |
+| `level_selection` | `float` | `0.0` | Shift of the choice logit, added for always persons and subtracted for never persons. |
 
 **Returns.** A `RegimeDGP`. A sample has `d_signal + d_noise + d_decoy` features.
 

@@ -92,7 +92,10 @@ class LatentClassRelevance:
         """Fit the model. ``start`` holds memberships of the persons in at most ``k``
         classes, one row per person.
 
-        ``data`` holds the fitting persons; an arm without units raises ``ValueError``.
+        ``data`` holds the fitting persons. An arm with the allocation probability zero
+        (a two-arm design without the free-choice arm) keeps uniform class distributions,
+        which the fitted distributions weight by zero; any other arm without units raises
+        ``ValueError``.
         """
         if self.k < 1:
             raise ValueError("the number of classes is at least one")
@@ -109,9 +112,13 @@ class LatentClassRelevance:
         hot = np.eye(arm_of_cell.size)[cells]
         arm_hot = np.eye(m + 1)[arm_of_cell]
         totals = hot.sum(axis=0) @ arm_hot
-        if (totals == 0).any():
+        empty = totals == 0
+        if (empty & (np.asarray(data.pi, dtype=float) > 0)).any():
             raise ValueError("a design arm has no units")
-        pooled = hot.sum(axis=0) / totals[arm_of_cell]
+        pooled = hot.sum(axis=0) / np.where(empty, 1.0, totals)[arm_of_cell]
+        pooled = np.where(empty[arm_of_cell], 1.0 / np.bincount(arm_of_cell)[arm_of_cell],
+                          pooled)
+        observed = ~empty[arm_of_cell]
         if start is None:
             start = self.default_start(data) if k > 1 else np.ones((n, 1))
         start = np.asarray(start, dtype=float)
@@ -143,7 +150,7 @@ class LatentClassRelevance:
             log_joint = _log_softmax(z @ coef.T + icpt) + np.log(p[:, cells].T)
             prior = 0.0
             if self.pseudo > 0:
-                seen = pooled > 0
+                seen = (pooled > 0) & observed
                 prior = self.pseudo * float((pooled[seen][None, :] * np.log(p[:, seen])).sum())
             return float(_log_sum_exp(log_joint).sum() + prior
                          - 0.5 * self.penalty * (coef ** 2).sum())

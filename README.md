@@ -1,128 +1,208 @@
 # Bottleneck Strata Simulation
 
-Data and code of the simulation study and of the application in Marek Deja, *Latent-class selection of binding terms for bounds on probabilities of causation in randomized designs with a free-choice arm* (manuscript). The simulation study answers seventeen questions, each fixed in `PROTOCOL.md` before its run:
+The repository `bottleneck-strata-simulation` contains the data and code for the simulation study and application in Marek Deja, *When treatment choice narrows bounds on probabilities of causation* (manuscript). Release 5.0.0 covers 29 simulation questions in 11 experiments and 11 application questions and checks.
 
-1. Validity (Q1): the share of replicates in which the population bounds of a stratifier contain the true PNS, PN and PS.
-2. Tightness (Q2): the width of the population PNS bounds of each stratifier and the component of a stratifier that carries the narrowing.
-3. Finite-sample behavior (Q3): the error of the estimated bounds, and the length and the coverage of the 95% intervals at the true PNS and at both ends of the identified set.
-4. Information bounds (Q4): the width lost by a stratifier relative to the full covariates, compared with two bounds built on conditional mutual information and with the largest loss possible.
-5. Two latent profiles on separate groups of covariates (Q5): the two-group specification of the multivariate bottleneck, compared with single stratifiers and with product strata of clusterings within the two groups.
-6. Latent profiles with effects of both signs (Q6).
-7. Estimators without strata (Q7): bounds with terms selected per person at a fitted distribution and the average of the bounds at fitted distributions, compared with strata built on the same relevance model.
-8. Graded heterogeneity and interactions (Q8): continuous covariates without latent profiles, and response types that depend on products of covariates.
-9. Clustering rule (Q9): the bottleneck and k-means on the same fitted distributions under rare outcomes and unequal design arms.
-10. Number of strata (Q10): width, interval length and coverage by the number of strata, and a rule that chooses the number inside the fitting fold.
-11. Sensitivity of the interval (Q11): coverage and length of the intersection of the fold intervals under other constants of the estimate with selected terms.
-12. Exact rule under estimation error (Q12): strata of pairs of terms, the bottleneck and k-means as the error of the fitted distributions falls.
-13. Design arms that depend on covariates (Q13): stratified bounds with weights and without weights.
-14. First stage (Q14): interval length, population width and coverage when the penalty of the logistic relevance model is chosen inside the fitting fold, and when the relevance model is a latent-class model with the number of classes and the penalty chosen inside the fitting fold. The primary estimator, named in the protocol before its rows were computed, takes the terms of every person at the fitted distribution of the tuned latent-class model and reports the combined interval.
-15. Choice of the family (Q15): the choice of the family of the selection map inside the fitting fold, compared with every single family.
-16. Bounds per subgroup (Q16): intervals with a joint level for the bounds of three learned subgroups, compared with the true PNS of every subgroup and with the bounds of the subgroup with the full covariates.
-17. Number of folds and pooled interval (Q17): length and coverage of the intersection of the fold intervals and of the pooled interval with two and with five folds.
+## Simulation questions
 
-The application in `application/` computes the bounds on public data of a survey experiment on accounts of abortion care (Testa, Schenk and Essel 2025, Harvard Dataverse, https://doi.org/10.7910/DVN/3BSS5C; article https://doi.org/10.1177/1532673X251367376): 1,565 respondents of a quota sample of adult US citizens, each assigned at random to a forced condition or to the choice of reading an account. `application/PROTOCOL.md` fixes five questions (persuasion, backlash, subgroups, necessity and sufficiency, design assumptions), the variables, the estimators and the random numbers before any bound was computed on the data. The estimators of the application are estimators of Q14 and Q16, with the candidates and the constants of the simulation study.
+The simulation protocol (`PROTOCOL.md`) fixed Q1 to Q17 before their respective runs. Version 4 fixed Q14 to Q17 on November 29, 2026, after the results of Q1 to Q13 were known. The questions concern the probability of necessity and sufficiency (PNS), the probability of necessity (PN) and the probability of sufficiency (PS).
+
+1. Validity (Q1) is the share of replicates in which the population bounds of a stratifier contain the true PNS, PN and PS.
+2. Population widths (Q2) show how much each component of a stratifier contributes to tighter PNS bounds.
+3. Finite-sample behavior (Q3) covers endpoint errors, interval length and coverage at the true PNS and at both ends of the identified set.
+4. Two information bounds (Q4) relate the width lost through stratification to conditional mutual information and the largest possible loss.
+5. Two latent profiles on separate groups of covariates (Q5) allow a comparison of the two-group bottleneck, single stratifiers and product strata.
+6. Latent profiles with effects of both signs (Q6) test how the results for width and coverage change when the sign varies across profiles.
+7. Estimators without strata (Q7) select terms per unit or average fitted bounds for comparison with strata built on the same first-stage model.
+8. Graded heterogeneity and interactions (Q8) extend the comparison to continuous covariates and response types that depend on products of covariates.
+9. Clustering rules (Q9) include the bottleneck and k-means on the same fitted distributions under rare outcomes and unequal arm sizes.
+10. The study compares width, interval length and coverage for fixed numbers of strata (Q10) and a number chosen inside the fitting fold.
+11. Interval sensitivity (Q11) measures changes in coverage and length of the fold intersection as the constants of the estimator vary.
+12. The study compares the exact rule based on pairs of terms (Q12) with the bottleneck and k-means as estimation error falls.
+13. Design arms with probabilities that depend on covariates (Q13) allow a comparison of stratified bounds with and without weights.
+14. First-stage tuning (Q14) compares interval length, population width and coverage with logistic and latent class models tuned inside the fitting fold. The protocol named `person-classes` with the combined interval as the primary estimator before the run.
+15. The study compares the family of selection rules chosen inside the fitting fold (Q15) with each family separately.
+16. Joint intervals for three learned subgroups (Q16) measure simultaneous coverage of the true PNS and of the ends of the full-covariate bounds.
+17. The number of folds (Q17) varies between two and five for comparisons of length and coverage of the fold intersection and the pooled interval.
+
+**November 30, 2026.** Section 7 specified Q18 and Q19 after the results of Q1 to Q17 were known.
+
+18. The study varies the constants of the proposed estimator (Q18) to measure changes in interval length, population width and coverage across fits, tuning grids and inner splits.
+19. The single-split check (Q19) compares length and coverage for one fold interval and the intersection of two fold intervals, each with and without the whole-sample interval.
+
+**December 7, 2026.** Section 8 specified Q20 to Q26 after the results of Q1 to Q19 were known.
+
+20. The combined interval check (Q20) compares length and coverage at whole-sample levels of 0.975 and 0.9875 per side to allow for point identification.
+21. Experiment 10 examines point and near-point identification (Q21) by measuring interval length and coverage at identified set widths of 0, 0.02 and 0.06.
+22. Restricting selection to the forced-treatment arms (Q22) isolates the effect of terms involving choice on width, interval length and coverage at the same three-arm fit. The check also reproduces the Q14 estimates and fold intervals.
+23. For subgroups from a single split (Q23), one fold supplies the labels and the other supplies the estimates for assessing interval length and simultaneous coverage.
+24. Selection without loss (Q24) measures how often the selected pair matches the width of a binding pair and how often the selected terms match the first binding terms.
+25. Experiment 9 compares the Horvitz-Thompson and Hájek forms of weighted arm means (Q25) and the coverage of the resulting intervals.
+26. The Q14 replicates give coverage of both ends of the identified set together and of three interior points (Q26), with Monte Carlo standard errors.
+
+**December 15, 2026.** Section 9 (protocol version 5) fixed Q27 to Q29 after the results of Q1 to Q26 were known and before the run of Q27 to Q29. An amendment before the run specified the seeds for the inner splits of the two-arm estimator.
+
+27. The gain from terms involving choice (Q27) measures how far the free-choice arm narrows the population Fréchet bounds with and without covariates and at each end with the full covariates.
+28. The primary comparison (Q28) measures mean combined interval length for three arms against two arms at the same sample size. Q28 also measures coverage and compares all terms with forced terms alone at the same three-arm fit.
+29. The study compares dual bounds (Q29) from `dualbounds` on the two-arm sample and on the forced-treatment arms of the three-arm sample with the Q28 estimators at matched calibration.
+
+## Application questions
+
+The application in `application/` uses the public survey experiment on accounts of abortion care by Testa, Schenk and Essel (2025, [Harvard Dataverse](https://doi.org/10.7910/DVN/3BSS5C), [article](https://doi.org/10.1177/1532673X251367376)). The survey randomly assigned 1,565 adult US citizens in a quota sample to forced exposure or choice.
+
+**November 29, 2026.** The application protocol (`application/PROTOCOL.md`) fixed A1 to A5, the variables, the estimators and the random numbers before the first calculation of bounds or tabulation of outcomes by design arm.
+
+1. Persuasion (A1) concerns the share of respondents whom an account moves from No to Yes on legal access to abortion.
+2. Backlash (A2) concerns the share whom an account moves from Yes to No.
+3. Subgroup comparisons (A3) measure differences in the bounds on persuasion across learned subgroups.
+4. Necessity and sufficiency (A4) concern PN among respondents who chose the account and answered Yes, and PS among respondents who declined the account and answered No.
+5. Design checks (A5) assess covariate balance across arms and compatibility of the observed probabilities with the design assumptions.
+
+**November 30, 2026.** Section 8 specified A6 after the results of A1 to A5 were known.
+
+6. The earlier answer (A6) to the same question defines two strata for comparison with the proposed estimator.
+
+**December 7, 2026.** Section 9 specified A7 to A9 after the results of A1 to A5 were known. The checks reuse the data, folds and seeds of A1 to A6 and reproduce the original rows for `person-classes` in `bounds.csv` and `splits.csv`.
+
+7. The combined interval (A7) for `person-classes` uses the Q20 calibration at fold seed 0 and over 201 splits.
+8. The forced-treatment arms (A8) supply the Fréchet bounds without covariates and the forced terms for selection at the same three-arm fit.
+9. Imputation within folds (A9) uses medians from each training sample to replace missing covariates in the analysis with the A7 interval.
+
+**December 15, 2026.** Section 10 specified A10 and A11 after the results of A1 to A9 were known.
+
+10. The two strata by earlier answer (A10) use the A7 calibration with all Tian-Pearl terms and with forced terms alone, at fold seed 0 and over 201 splits.
+11. Dual bounds (A11) from `dualbounds` give estimates, standard errors and an interval for respondents assigned to forced control or the forced account.
 
 ## Versions
 
-- **4.1.0** (the release of the present archive): release 4.0.0 with the additional checks of section 7 of `PROTOCOL.md` and section 8 of `application/PROTOCOL.md`, specified on 30 November 2026 after the results of the protocols were known: the constants of the proposed estimator (Q18), one fold interval from a single split (Q19) and two strata by the earlier answer in the application (A6), with their scripts (`scripts/simulation_checks.py`, `scripts/summarize_checks.py`, `application/scripts/answer_strata.py`) and tables (`results/tables/checks-replicates.csv`, `q18-constants.csv`, `q19-single-split.csv`, `application/results/answer-strata.csv`, `answer-strata-splits.csv`). Every table and script of 4.0.0 is unchanged.
-- **4.0.0**: protocol version 4 with the runs of protocol versions 3 and 4, and the application. A release takes the number of its protocol version; no release carries the number 3.0.0, and version 4.0.0 is the first release of the tables of protocol version 3. Experiments 1 to 3 keep the simulated populations, the seeds and the estimators of version 2.0.0, and the 120,000 rows of the kept estimators repeat the rows of version 2.0.0 exactly (99,200 rows in Experiment 1, 12,000 in Experiment 2, 8,800 in Experiment 3). Added with protocol version 3: seven questions (Q7 to Q13), two estimators without strata (bounds with terms selected per person, average of the bounds at fitted distributions), a rule for the number of strata, the bottleneck with fixed numbers of strata, strata of pairs of terms with soft memberships, product strata of clusterings within two groups of covariates, a relevance model with gradient-boosted trees, the whole-sample interval without strata, the combined interval, the interval from the selection among candidates, intervals from one-sided normal bounds, intervals for PN and PS, the estimate as sums of arm means, the sensitivity of the interval to the constants of the estimate, the information between the binding pattern and the augmented outcome with its bound, the shares of covariate vectors with a small margin, and Experiments 4 to 9. Added with protocol version 4, which keeps every row of protocol version 3: four questions (Q14 to Q17), the penalty of the logistic relevance model chosen inside the fitting fold, the latent-class relevance model with the number of classes and the penalty chosen inside the fitting fold, the terms of every person at the fitted distribution of the latent-class model, the choice of the family of the selection map inside the fitting fold, bounds per subgroup with intervals at a joint level, estimates with five folds, the pooled interval intersected with the whole-sample interval, the population value of the bounds of the fold maps, and 20 tables on the data sets of Experiments 1 to 5 and 7. Added beside the simulation study: the application to public survey data, with a protocol, three scripts, the analysis file and eight tables. The manuscript carries a new title: versions 1.0.0 and 2.0.0 name the manuscript *Bottleneck strata for bounds on probabilities of causation from combined experimental and observational data*, and the repository keeps the name `bottleneck-strata-simulation`. Software: ibstrata 0.5.0 for the rows of Q1 to Q13, ibstrata 0.6.0 for the rows of Q14 to Q17 and for the application, and scikit-learn 1.9.1; the archive holds ibstrata 0.6.1, which differs from ibstrata 0.6.0 in documentation only.
-- **2.0.0** (https://doi.org/10.5281/zenodo.24360369): protocol version 2 and its run, with ibstrata 0.2.0. Experiments 1 and 2 keep the simulated populations, the seeds and the stratifiers of version 1.0.0, and the rows of the kept stratifiers repeat the rows of version 1.0.0. Added: six stratifiers (the bottleneck with a logistic relevance model, the bottleneck without relevance weights, k-means on weighted covariates, k-means on fitted distributions, strata of pairs of terms, quantile groups of the fitted effect), the estimate with binding terms selected out of fold and its interval, the coverage of the intervals at the ends of the identified set, population bounds on PN and PS, the narrowest bounds of two, three and four strata, the exact population bounds of the true latent profiles in the replicate tables, 100 further replicates per cell of Experiment 2, and Experiment 3.
-- **1.0.0** (https://doi.org/10.5281/zenodo.24350575): protocol version 1 and its run, with ibstrata 0.1.0.
+- **5.0.0** (current release). Protocol version 5 adds Experiment 11 and the design comparisons in Q27 to Q29. Experiments 1 to 5 and 11 pair each three-arm design with a two-arm design of the same size. The published package `dualbounds` 2.0.0 computes the dual bounds of Ji, Lei and Spector (2023) on the two-arm sample and on the forced-treatment arms of the three-arm sample. Release 5.0.0 also includes the checks Q20 to Q26 and A7 to A11, ibstrata 0.11.0 and the specification of the separate comparator environment in `comparator/requirements.txt`.
+- **4.1.0**. Section 7 of `PROTOCOL.md` and section 8 of `application/PROTOCOL.md` added the checks on the constants of the proposed estimator (Q18), a single split (Q19) and two strata by the earlier answer (A6) on November 30, 2026. Release 4.1.0 added the scripts and tables for the checks and retained every table and script of 4.0.0.
+- **4.0.0**. Release 4.0.0 first published the results of protocol versions 3 and 4. Protocol version 3 added Q7 to Q13 and Experiments 4 to 9. The 120,000 rows for the estimators retained from release 2.0.0 repeat the earlier results exactly. Protocol version 4 retained the rows of version 3 and added Q14 to Q17 on the data sets of Experiments 1 to 5 and 7. The additions covered first-stage tuning, selection of a family of rules, subgroup intervals and comparisons of two and five folds. Release 4.0.0 also introduced the application, with a protocol, three scripts, the analysis file and eight tables. The archive included ibstrata 0.6.1.
+- **2.0.0** (https://doi.org/10.5281/zenodo.24360369) included protocol version 2 and the results of the run with ibstrata 0.2.0. Experiments 1 and 2 keep the simulated populations, the seeds and the stratifiers of version 1.0.0, and the rows of the kept stratifiers repeat the rows of version 1.0.0. Release 2.0.0 added six stratifiers (the bottleneck with a logistic first-stage model, the bottleneck without relevance weights, k-means on weighted covariates, k-means on fitted distributions, strata of pairs of terms, quantile groups of the fitted effect), the estimate with binding terms selected out of fold and its interval, the coverage of the intervals at the ends of the identified set, population bounds on PN and PS, the narrowest bounds of two, three and four strata, the exact population bounds of the true latent profiles in the replicate tables, 100 further replicates per cell of Experiment 2, and Experiment 3.
+- **1.0.0** (https://doi.org/10.5281/zenodo.24350575) included protocol version 1 and the results of the run with ibstrata 0.1.0.
 
-## Contents
+## Files
 
 | Path | Content |
 |---|---|
-| `PROTOCOL.md` | Protocol of the simulation study, version 4, written on 29 November 2026 before the run of the estimators of questions Q14 to Q17 |
+| `PROTOCOL.md` | Simulation protocol, version 5, including the checks in sections 7 and 8 and the design comparisons in section 9 |
 | `scripts/simulation.py` | Experiments 1 to 3: simulated data, stratifiers, estimators without strata, estimated and population bounds, intervals; writes `exp1-replicates.csv` to `exp3-replicates.csv` |
 | `scripts/simulation_more.py` | Experiments 4 to 9; writes `exp4-replicates.csv` to `exp9-replicates.csv` |
 | `scripts/simulation_added.py` | Estimators of questions Q14 to Q17 on the data sets of Experiments 1 to 5 and 7; writes `exp1-added-replicates.csv` to `exp5-added-replicates.csv` and `exp7-added-replicates.csv` |
 | `scripts/summarize.py` | Cell tables and tables of questions Q1 to Q13 |
 | `scripts/summarize_added.py` | Cell tables and tables of questions Q14 to Q17 |
+| `scripts/simulation_checks.py`, `scripts/summarize_checks.py` | Replicates and tables for Q18 and Q19 |
+| `scripts/simulation_review.py`, `scripts/summarize_review.py` | Replicates for Q20 to Q25, including Experiment 10, and tables for Q20 to Q26 |
+| `scripts/simulation_design.py` | Experiment 11 and the two-arm samples of Experiments 1 to 5 and 11 for Q27 and Q28 |
+| `scripts/design_dualbounds.py` | Dual bounds on both samples for Q29 |
+| `scripts/summarize_design.py` | Replicate tables and summaries for Q27 to Q29 |
 | `scripts/compare_rows.py` | Comparison of the replicate tables of two runs |
-| `results/tables/` | 55 result tables of the simulation study; the two largest tables are stored compressed, as `exp1-replicates.csv.gz` and `exp1-added-replicates.csv.gz` |
-| `application/PROTOCOL.md` | Protocol of the application, version 1, written on 29 November 2026 before any bound was computed on the data |
+| `comparator/requirements.txt` | Package versions for the separate environment of both `design_dualbounds.py` scripts |
+| `results/tables/` | 73 simulation result tables, with tables larger than 90 MiB stored as `.csv.gz` |
+| `application/PROTOCOL.md` | Application protocol of November 29, 2026 (A1 to A5), with checks A6 to A11 in sections 8 to 10 |
 | `application/scripts/download.py` | Download of the replication archive of the source data from Harvard Dataverse, with checksums |
 | `application/scripts/extract.R` | Analysis file from the raw file of the replication archive |
-| `application/scripts/application.py` | Bounds, intervals, subgroups and checks of the design assumptions; writes the tables of `application/results/` |
+| `application/scripts/application.py` | Bounds, intervals, subgroups and checks of the design assumptions for A1 to A5 |
+| `application/scripts/answer_strata.py` | Two strata by the earlier answer for A6 |
+| `application/scripts/review.py` | Combined intervals, forced terms and imputation within training folds for A7 to A9 |
+| `application/scripts/design_check.py` | Two strata by the earlier answer with the A7 calibration for A10 |
+| `application/scripts/design_dualbounds.py` | Dual bounds on the forced-treatment arms for A11 |
 | `application/data/analysis.csv` | Analysis file of the application: 1,565 respondents and 37 columns, without panel identifiers and without text answers |
-| `results/tables/checks-replicates.csv`, `q18-constants.csv`, `q19-single-split.csv` | Additional checks Q18 and Q19 (section 7 of the protocol): one row per cell, replicate and variant of the constants; means per cell and variant; the single split against the intersection of two folds |
-| `application/results/answer-strata.csv`, `answer-strata-splits.csv` | Additional check A6 (section 8 of the protocol of the application): two strata by the earlier answer, fold seed 0 and the 201 splits |
-| `application/results/` | Eight result tables of the application |
-| `ibstrata-0.6.1/` | ibstrata 0.6.1, the Python package that implements the method, with its tests and its documentation (`docs/guide.md`, `docs/reference.md`) |
+| `application/results/` | 15 application result tables |
+| `ibstrata-0.11.0/` | ibstrata 0.11.0, the Python package for the method, with tests and documentation |
 | `LICENSE` | GNU General Public License, version 3 (scripts) |
 | `LICENSE-DATA` | Creative Commons Attribution 4.0 International (protocols, README and tables) |
 
 ## Terms
 
-The protocols, the scripts and the tables use the terms of the software. A person of the README, of the protocols and of the software is a unit of the paper, and a respondent of the application is a person. A regime is a latent profile of the paper. In Experiment 2 the access regime is the information reach profile and the practice regime is the information practice profile.
+The protocols, scripts and tables retain the names used in the earlier questions. The manuscript uses the following terms.
 
-The augmented outcome of a person is the triple of design arm, treatment and outcome; the three design arms are the forced x' arm, the forced x arm and the free-choice arm. The observed cell of a person is the outcome in a forced arm and the pair of treatment and outcome in the free-choice arm. A relevance model estimates the distribution of the augmented outcome given the covariates, and the fitted distribution of a person is the estimate at the covariates of the person. The study has four relevance models: nearest neighbors, logistic (a multinomial logistic regression within every design arm), gradient-boosted trees and latent classes. The estimators of Q1 to Q13 are:
+| Earlier name | Manuscript term |
+|---|---|
+| person | unit (a respondent in the application) |
+| regime | latent profile |
+| access regime, practice regime (Experiment 2) | information reach profile, information practice profile |
+| relevance model | first-stage model |
+| selection map, fold map | selection rule, selection rule fitted for a fold |
+| forced arm | forced-treatment arm |
+| `person-classes` | proposed estimator with a tuned latent class model |
+| recalibrated combined interval (Q20) | combined interval in the manuscript |
+
+The **augmented outcome** consists of the design arm, treatment and outcome. In the two **forced-treatment arms**, assignment determines treatment (x or x'). In the **free-choice arm**, the unit chooses treatment. The observed cell records the outcome in a forced-treatment arm and the treatment and outcome together in the free-choice arm.
+
+A **first-stage model** estimates the distribution of the augmented outcome given the covariates. The study uses nearest neighbors, multinomial logistic regression within each arm, gradient-boosted trees and latent class models. A **selection rule** assigns one lower and one upper term of the PNS bounds to each covariate value. The proposed estimator selects the pair binding at each unit's fitted distribution from a latent class model fitted outside the unit's fold.
+
+The **forced terms** give the Fréchet bounds from the two forced-treatment arms. The Tian-Pearl bounds add two **terms involving choice** at each end. The lower bound takes the largest lower term and the upper bound takes the smallest upper term. Q22 and A8 restrict selection to the forced terms while keeping the three-arm fit. The **two-arm estimator** in Q28 fits and tunes the latent class model on a separate sample of the same size from the same population, with equal allocation to the two forced-treatment arms.
+
+The **combined interval** intersects the fold intervals with the whole-sample interval without covariates. The manuscript uses 0.9875 for each of two folds and for each side of the whole-sample interval (Q20 and A7). The earlier combined interval in Q14 and A1 uses 0.975 per side of the whole-sample interval. Under the coverage conditions for both parts, the higher level gives asymptotic coverage of at least 95% for the true PNS even at point identification.
+
+The **dual bounds** of Ji, Lei and Spector (2023) in Q29 and A11 use `dualbounds` 2.0.0 with five folds, known treatment probabilities of 1/2 and the default ridge outcome model. The interval extends 1.96 standard errors beyond each endpoint estimate. Q29 also reports pooled estimates of the proposed and two-arm estimators at the same calibration. The earlier label `unit-terms` denotes selection per unit with a logistic first-stage model in the design with a free-choice arm.
+
+### Estimators of Q1 to Q13
 
 | Estimator | Stratifier or estimate | Experiments |
 |---|---|---|
 | `plain` | no strata | 1 to 5, 7 |
 | `oracle` | the true latent profiles | 1 to 3 |
 | `random` | strata drawn at random | 1, 3 |
-| `bottleneck` | the information bottleneck with the nearest-neighbor relevance model | 1 to 3 |
-| `bottleneck` | the information bottleneck with the logistic relevance model, the stratifier with the label `bottleneck-logistic` in Experiments 1 to 3 | 6, 8 |
-| `bottleneck-unweighted` | the bottleneck with the nearest-neighbor relevance model without relevance weights in the smoother | 1 (three latent profiles and purity above 0), 3 |
-| `bottleneck-logistic` | the information bottleneck with the logistic relevance model | 1 to 3, 7 |
-| `bottleneck-k2`, `bottleneck-k3`, `bottleneck-k4`, `bottleneck-k5`, `bottleneck-k6`, `bottleneck-k8` | the information bottleneck with the logistic relevance model and 2, 3, 4, 5, 6 and 8 strata | 1 (three latent profiles and decoy structure; 2, 4, 5 and 6 strata), 3 (2, 3, 5 and 6 strata), 4 (2, 3, 4, 6 and 8 strata), 5 (4 strata) |
-| `bottleneck-auto`, `bottleneck-auto1` | the information bottleneck with the logistic relevance model and the number of strata chosen inside the fitting fold: one stratum when the largest gain in width is at most c standard errors, otherwise the smallest number among 2, 3, 4 and 5 (2, 3, 4 and 6 in Experiment 4) with a gain within one standard error of the largest gain; c = 0 for `bottleneck-auto` and c = 1 for `bottleneck-auto1` | 1 to 4 |
-| `bottleneck-boost-k4` | the information bottleneck on the fitted distributions of the relevance model with gradient-boosted trees, four strata | 4, 5 |
-| `bottleneck-boost-auto`, `bottleneck-boost-auto1` | the rule for the number of strata of `bottleneck-auto` and `bottleneck-auto1` (numbers 2, 3, 4 and 6) with the relevance model with gradient-boosted trees | 5 |
-| `bottleneck-neighbors-k4` | the information bottleneck with the nearest-neighbor relevance model and four strata, for n up to 1500 | 4, 5 |
+| `bottleneck` | the information bottleneck with the nearest-neighbor first-stage model | 1 to 3 |
+| `bottleneck` | the information bottleneck with the logistic first-stage model, the stratifier with the label `bottleneck-logistic` in Experiments 1 to 3 | 6, 8 |
+| `bottleneck-unweighted` | the bottleneck with the nearest-neighbor first-stage model without relevance weights in the smoother | 1 (three latent profiles and purity above 0), 3 |
+| `bottleneck-logistic` | the information bottleneck with the logistic first-stage model | 1 to 3, 7 |
+| `bottleneck-k2`, `bottleneck-k3`, `bottleneck-k4`, `bottleneck-k5`, `bottleneck-k6`, `bottleneck-k8` | the information bottleneck with the logistic first-stage model and 2, 3, 4, 5, 6 and 8 strata | 1 (three latent profiles and decoy structure; 2, 4, 5 and 6 strata), 3 (2, 3, 5 and 6 strata), 4 (2, 3, 4, 6 and 8 strata), 5 (4 strata) |
+| `bottleneck-auto`, `bottleneck-auto1` | the information bottleneck with the logistic first-stage model and the number of strata chosen inside the fitting fold: one stratum when the largest gain in width is at most c standard errors, otherwise the smallest number among 2, 3, 4 and 5 (2, 3, 4 and 6 in Experiment 4) with a gain within one standard error of the largest gain; c = 0 for `bottleneck-auto` and c = 1 for `bottleneck-auto1` | 1 to 4 |
+| `bottleneck-boost-k4` | the information bottleneck on the fitted distributions of the first-stage model with gradient-boosted trees, four strata | 4, 5 |
+| `bottleneck-boost-auto`, `bottleneck-boost-auto1` | the rule for the number of strata of `bottleneck-auto` and `bottleneck-auto1` (numbers 2, 3, 4 and 6) with the first-stage model with gradient-boosted trees | 5 |
+| `bottleneck-neighbors-k4` | the information bottleneck with the nearest-neighbor first-stage model and four strata, for n up to 1500 | 4, 5 |
 | `kmeans` | outcome-blind k-means on all covariates | 1 to 3 |
-| `kmeans` | k-means with the squared Euclidean distance on the fitted distributions of the logistic relevance model, the stratifier with the label `kmeans-fitted` in Experiments 1 to 3 | 6, 8 |
+| `kmeans` | k-means with the squared Euclidean distance on the fitted distributions of the logistic first-stage model, the stratifier with the label `kmeans-fitted` in Experiments 1 to 3 | 6, 8 |
 | `kmeans-weighted` | k-means on the covariates scaled by the square roots of the relevance weights | 1 to 3 |
-| `kmeans-fitted` | k-means with the squared Euclidean distance on the fitted distributions of the logistic relevance model | 1 to 3 |
-| `kmeans-k4` | k-means with the squared Euclidean distance on the fitted distributions of the logistic relevance model, four strata | 4 |
-| `kmeans-arm` | k-means on the fitted distributions of the logistic relevance model with every design arm normalized to one | 6 |
-| `kmeans-root` | k-means on the square roots of the fitted distributions of the logistic relevance model | 6 |
-| `kmeans-terms` | k-means on the values of the four lower and the four upper terms of the PNS bounds at the fitted distributions of the logistic relevance model | 8 |
-| `term-pairs` | strata of pairs of a lower and an upper term of the PNS bounds, chosen and assigned at the fitted distributions of the logistic relevance model | 1 to 3, 8 |
+| `kmeans-fitted` | k-means with the squared Euclidean distance on the fitted distributions of the logistic first-stage model | 1 to 3 |
+| `kmeans-k4` | k-means with the squared Euclidean distance on the fitted distributions of the logistic first-stage model, four strata | 4 |
+| `kmeans-arm` | k-means on the fitted distributions of the logistic first-stage model with every design arm normalized to one | 6 |
+| `kmeans-root` | k-means on the square roots of the fitted distributions of the logistic first-stage model | 6 |
+| `kmeans-terms` | k-means on the values of the four lower and the four upper terms of the PNS bounds at the fitted distributions of the logistic first-stage model | 8 |
+| `term-pairs` | strata of pairs of a lower and an upper term of the PNS bounds, chosen and assigned at the fitted distributions of the logistic first-stage model | 1 to 3, 8 |
 | `term-pairs-soft` | the pairs of `term-pairs` with memberships proportional to exp(-60 * (width of the pair - smallest width)) at the fitted distribution of the person | 1 to 3 |
 | `term-pairs-soft20`, `term-pairs-soft60`, `term-pairs-soft200` | the pairs of `term-pairs` with the memberships of `term-pairs-soft` and the constant 20, 60 and 200 in the place of 60 | 8 |
-| `effect-quantiles` | quantile groups of the fitted effect of the logistic relevance model | 1 to 3 |
+| `effect-quantiles` | quantile groups of the fitted effect of the logistic first-stage model | 1 to 3 |
 | `reach-practice` | the two-group specification of the multivariate bottleneck, with two information reach strata and two information practice strata | 2 |
-| `kmeans-groups`, `bottleneck-groups` | product strata of two clusterings with two strata each, one on the fitted distributions of a logistic relevance model of the information reach covariates and one on the fitted distributions of a logistic relevance model of the information practice covariates, by k-means and by the bottleneck | 2 |
-| `unit-terms` | estimate without strata: bounds with the lower and the upper term selected per person at the fitted distribution of the logistic relevance model (the dual bounds of Ji, Lei and Spector, 2023, for the design with a free-choice arm) | 1 to 5, 8 |
-| `unit-terms-boost` | the estimate of `unit-terms` with the relevance model with gradient-boosted trees | 4, 5 |
-| `fitted-average` | estimate without strata: the average over the persons of the bounds at the fitted distributions of the logistic relevance model | 1 to 5, 8 |
-| `fitted-average-boost` | the estimate of `fitted-average` with the relevance model with gradient-boosted trees | 4, 5 |
+| `kmeans-groups`, `bottleneck-groups` | product strata of two clusterings with two strata each, one on the fitted distributions of a logistic first-stage model of the information reach covariates and one on the fitted distributions of a logistic first-stage model of the information practice covariates, by k-means and by the bottleneck | 2 |
+| `unit-terms` | estimate without strata: bounds with the lower and the upper term selected per person at the fitted distribution of the logistic first-stage model (the dual bounds of Ji, Lei and Spector, 2023, for the design with a free-choice arm) | 1 to 5, 8 |
+| `unit-terms-boost` | the estimate of `unit-terms` with the first-stage model with gradient-boosted trees | 4, 5 |
+| `fitted-average` | estimate without strata: the average over the persons of the bounds at the fitted distributions of the logistic first-stage model | 1 to 5, 8 |
+| `fitted-average-boost` | the estimate of `fitted-average` with the first-stage model with gradient-boosted trees | 4, 5 |
 | `plain, weighted`, `plain, unweighted` | no strata, with the persons weighted by the inverse of the probability of their design arm given the covariates, and without weights | 9 |
-| `bottleneck-logistic, weighted`, `bottleneck-logistic, unweighted` | the information bottleneck with the logistic relevance model and three strata, with the weights of `plain, weighted`, and without weights | 9 |
+| `bottleneck-logistic, weighted`, `bottleneck-logistic, unweighted` | the information bottleneck with the logistic first-stage model and three strata, with the weights of `plain, weighted`, and without weights | 9 |
 
-Among the estimators of Q1 to Q13, the estimators without strata are `unit-terms`, `unit-terms-boost`, `fitted-average` and `fitted-average-boost`; every other label of the table names a stratifier. The information bottleneck with the logistic relevance model and the information bottleneck with gradient-boosted trees cluster the fitted distributions of the relevance model; in Experiments 4, 5, 6, 8 and 9 the annealing runs on a random subset of at most 1,500 fitted distributions of the fitting sample. The four labels of Experiment 9 contain a comma and stand in quotation marks in the CSV files.
+Among the estimators of Q1 to Q13, the estimators without strata are `unit-terms`, `unit-terms-boost`, `fitted-average` and `fitted-average-boost`; every other label of the table names a stratifier. The information bottleneck with the logistic first-stage model and the information bottleneck with gradient-boosted trees cluster the fitted distributions of the first-stage model; in Experiments 4, 5, 6, 8 and 9 the annealing runs on a random subset of at most 1,500 fitted distributions of the fitting sample. The four labels of Experiment 9 contain a comma and stand in quotation marks in the CSV files.
 
 ### Estimators of Q14 to Q17
 
-A selection map sends the covariates of a person to one lower and one upper term of the PNS bounds. The study has three forms of the map: one pair of terms for all persons, one pair of terms per stratum, and the pair of terms binding at the fitted distribution of the person. The estimators of Q14 to Q17 fit one selection map per fold on the persons outside the fold, the fitting sample of the fold and the fitting fold of the protocol. The bounds of an estimator are sums over the design arms of the mean scores of the selected terms, adjusted by the fitted means of the scores, with standard errors in closed form. The terms of a stratum and the one pair of terms for all persons are selected from the proportions of the persons outside the fold, the proportions of a stratum shrunk toward the pooled proportions by the weight of 20 persons per design arm.
+The estimators of Q14 to Q17 fit one selection rule per fold on the units outside the fold (the fitting sample or fitting fold). A rule selects one pair of terms for all units, one pair per stratum or the binding pair at each unit's fitted distribution. The bounds sum the arm means of the selected scores after adjustment by the fitted score means. The standard errors have a closed form. The common pair and the pairs for strata use proportions from the fitting sample. The proportions of a stratum shrink toward the pooled proportions with the weight of 20 units per design arm.
 
-The latent-class relevance model gives every person a class by a multinomial logistic regression on the standardized covariates, with the penalty of half the penalty constant times the squared norm of the coefficients. Every class has one distribution of the observed cell within every design arm, estimated with one pseudo-observation at the pooled proportions of the arm, and all design arms enter one likelihood. The fitted distribution of a person is the mixture of the class distributions with the class probabilities of the person. The model is fitted by expectation-maximization from the k-means clusters of the fitted distributions of the logistic relevance model with the chosen penalty, with at most 60 iterations and a stop when the largest change of a class probability of a person falls below 0.001.
+The latent class model gives every person a class by a multinomial logistic regression on the standardized covariates, with the penalty of half the penalty constant times the squared norm of the coefficients. Every class has one distribution of the observed cell within every design arm, estimated with one pseudo-observation at the pooled proportions of the arm, and all design arms enter one likelihood. The fitted distribution of a person is the mixture of the class distributions with the class probabilities of the person. The model is fitted by expectation-maximization from the k-means clusters of the fitted distributions of the logistic first-stage model with the chosen penalty, with at most 60 iterations and a stop when the largest change of a class probability of a person falls below 0.001.
 
 The choices of an estimator are made inside the fitting sample of every fold, on one inner split of the fitting sample into two halves within the design arms. Every candidate is fitted on the first half and judged on the second half, and the chosen candidates are fitted again on the whole fitting sample. The choices use two criteria and one rule:
 
-- Predictive fit of a relevance model: the mean log probability of the observed cell of a person given the design arm and the covariates, among the persons of the second half. The predictive fit chooses the penalty of the logistic relevance model among 1, 10 and 100, the penalty constant of the latent-class relevance model among 1, 10 and 30 for each of 2, 3, 4 and 6 classes, and the number of classes of `person-classes` among the four models with chosen penalty constants. Among equal values the smallest candidate is taken.
-- Gain of a selection map: the mean paired difference, among the persons of the second half and as a sum over the design arms, between the width of one pair of terms selected on the first half and the width of the terms of the map, with the standard error of the difference.
+- Predictive fit of a first-stage model: the mean log probability of the observed cell of a person given the design arm and the covariates, among the persons of the second half. The predictive fit chooses the penalty of the logistic first-stage model among 1, 10 and 100, the penalty constant of the latent class model among 1, 10 and 30 for each of 2, 3, 4 and 6 classes, and the number of classes of `person-classes` among the four models with chosen penalty constants. Among equal values the smallest candidate is taken.
+- Gain of a selection rule: the mean paired difference, among the persons of the second half and as a sum over the design arms, between the width of one pair of terms selected on the first half and the width of the terms of the rule, with the standard error of the difference.
 - Rule on the gains for a number of strata or classes among 2, 3, 4 and 6: the number one, with one pair of terms for all persons, when no gain is positive, and otherwise the smallest number with a gain within one standard error of the largest gain. The rule is the rule of `bottleneck-auto` with the threshold 0.
 
-| Estimator | Selection map of a fold | Experiments |
+| Estimator | Selection rule of a fold | Experiments |
 |---|---|---|
 | `one-stratum` | one pair of terms for all persons | 1 to 5, 7 |
-| `clusters` | k-means clusters (squared Euclidean distance, best of 10 starts) of the fitted distributions of the logistic relevance model with the penalty 1, with the number of clusters from the rule on the gains and one pair of terms per cluster; one pair of terms for all persons when the rule returns one | 1 to 5 |
-| `clusters-tuned` | the map of `clusters` on the logistic relevance model with the penalty chosen by the predictive fit | 1 to 5, 7 |
-| `boost-clusters` | the map of `clusters` on the relevance model with gradient-boosted trees | 1 to 5 |
-| `person-logistic-tuned` | the terms of every person at the fitted distribution of the logistic relevance model with the chosen penalty | 1 to 5 |
-| `person-classes` | primary estimator of the study: the terms of every person at the fitted distribution of the latent-class relevance model with the number of classes of the largest predictive fit | 1 to 5, 7 |
-| `person-classes-guard` | the map of `person-classes` in a fold with a positive gain of the map, and one pair of terms for all persons in every other fold | 1 to 5 |
-| `person-classes-rule` | the terms of every person at the fitted distribution of the latent-class relevance model with the number of classes from the rule on the gains; one pair of terms for all persons when the rule returns one | 1 to 5 |
+| `clusters` | k-means clusters (squared Euclidean distance, best of 10 starts) of the fitted distributions of the logistic first-stage model with the penalty 1, with the number of clusters from the rule on the gains and one pair of terms per cluster; one pair of terms for all persons when the rule returns one | 1 to 5 |
+| `clusters-tuned` | the rule of `clusters` on the logistic first-stage model with the penalty chosen by the predictive fit | 1 to 5, 7 |
+| `boost-clusters` | the rule of `clusters` on the first-stage model with gradient-boosted trees | 1 to 5 |
+| `person-logistic-tuned` | the terms of every person at the fitted distribution of the logistic first-stage model with the chosen penalty | 1 to 5 |
+| `person-classes` | primary estimator of the study: the terms of every person at the fitted distribution of the latent class model with the number of classes of the largest predictive fit | 1 to 5, 7 |
+| `person-classes-guard` | the rule of `person-classes` in a fold with a positive gain of the rule, and one pair of terms for all persons in every other fold | 1 to 5 |
+| `person-classes-rule` | the terms of every person at the fitted distribution of the latent class model with the number of classes from the rule on the gains; one pair of terms for all persons when the rule returns one | 1 to 5 |
 | `classes-strata` | the classes of the model of `person-classes` as strata, every person in the class with the largest class probability, with one pair of terms per class | 1 to 5 |
-| `choice` | the family with the largest gain at the number from the rule, among the maps of `clusters-tuned`, `boost-clusters` and `person-classes-rule`, the first family among equal gains; one pair of terms for all persons when no gain is positive | 1 to 5 |
-| `choice-fit` | the choice of `choice` with the map of `person-classes` in the place of the map of `person-classes-rule` | 1 to 5 |
-| `labels-clusters` | bounds per subgroup: three k-means clusters of the fitted distributions of the logistic relevance model with the chosen penalty as subgroups, with one pair of terms per cluster | 1 to 5 |
-| `labels-classes` | bounds per subgroup: the three classes of the latent-class relevance model with three classes and its chosen penalty constant as subgroups, every person in the class with the largest class probability, with one pair of terms per class | 1 to 5 |
+| `choice` | the family with the largest gain at the number from the rule, among the rules of `clusters-tuned`, `boost-clusters` and `person-classes-rule`, the first family among equal gains; one pair of terms for all persons when no gain is positive | 1 to 5 |
+| `choice-fit` | the choice of `choice` with the rule of `person-classes` in the place of the rule of `person-classes-rule` | 1 to 5 |
+| `labels-clusters` | bounds per subgroup: three k-means clusters of the fitted distributions of the logistic first-stage model with the chosen penalty as subgroups, with one pair of terms per cluster | 1 to 5 |
+| `labels-classes` | bounds per subgroup: the three classes of the latent class model with three classes and its chosen penalty constant as subgroups, every person in the class with the largest class probability, with one pair of terms per class | 1 to 5 |
 | `labels-classes-person` | bounds per subgroup: the subgroups of `labels-classes` with the terms of every person at the fitted distribution of the same model | 1 to 5 |
 | `clusters-tuned-f5`, `person-classes-f5` | `clusters-tuned` and `person-classes` with five folds within the design arms and all choices repeated inside every fitting sample of four folds | 1 (three latent profiles, decoy structure, purity 0 and 0.85), 4 (n of 600 and 1500) |
 
@@ -130,7 +210,7 @@ Every estimator of the table other than the two estimators with five folds has t
 
 ## Design
 
-The nine experiments have 89 cells. The replicate tables of Q1 to Q13 hold 266,600 rows, one per cell, replicate and estimator, and the replicate tables of Q14 to Q17 hold 210,000 rows on the data sets of 73 of the cells; no row holds an error message. A cell has 200 replicates, and 1,000 in Experiment 7. The common setting is a binary treatment and a binary outcome with x = 1 and y = 1 of interest, three design arms with the probability 1/3 each, and learned stratifiers fitted with two-fold cross-fitting within the design arms. Every replicate draws its data from a seed fixed by the cell and the replicate number (master seed 20261117), so a rerun with the same software on the same platform gives the same row.
+Experiments 1 to 9 have 89 cells. The replicate tables of Q1 to Q13 hold 266,600 rows, one per cell, replicate and estimator, and the replicate tables of Q14 to Q17 hold 210,000 rows on the data sets of 73 of the cells; no row holds an error message. Experiments 7 and 10 have 1,000 replicates per cell. Each other experiment has 200. The common setting is a binary treatment and a binary outcome with x = 1 and y = 1 of interest, three design arms with the probability 1/3 each, and learned stratifiers fitted with two-fold cross-fitting within the design arms. Every replicate draws its data from a seed fixed by the cell and the replicate number (master seed 20261117), so a rerun with the same software on the same platform gives the same row.
 
 Experiment 1 crosses purity (0, 0.6, 0.85), decoy structure (absent, present), sample size n (300, 600, 900, 1500) and the number k of latent profiles (2, 3): 48 cells with 200 replicates each and 156,800 rows in `exp1-replicates.csv`. Fifteen estimators run in every cell; `bottleneck-unweighted` runs in the 16 cells with three latent profiles and purity above 0, and `bottleneck-k2`, `bottleneck-k4`, `bottleneck-k5` and `bottleneck-k6` run in the 12 cells with three latent profiles and decoy structure.
 
@@ -146,17 +226,23 @@ Experiment 6 (clustering rules) has three latent profiles with prototypes drawn 
 
 Experiment 7 (tied terms) has the eight cells of Experiment 1 without decoy structure in which the covariates leave the bounds unchanged and n is 300 or 1500: purity 0 with two and with three latent profiles, and two latent profiles at purity 0.6 and 0.85. Every cell has 1,000 replicates and the estimators `plain` and `bottleneck-logistic`: 16,000 rows in `exp7-replicates.csv`. The replicates 0 to 199 use the data sets of Experiment 1, with other bootstrap resamples for the intervals for PN and PS and for the intervals of the sensitivity settings.
 
-Experiment 8 (error of the fitted distributions) has two populations without decoy structure, with prototypes drawn anew for every replicate: three latent profiles with the compositions of Experiment 1 at purity 0.85 (three strata) and the four latent profiles of Experiment 3 (four strata). The factor is the number of persons the relevance model is fitted on (250, 500, 1000, 2000, 4000, 8000, 16000, 32000), as nested subsets of one fitting sample per replicate: 2 cells with 200 replicates each, and 8 subsets with 9 estimators give 28,800 rows in `exp8-replicates.csv`. The rows of Experiment 8 hold population quantities only: every rule is fitted on the subset and evaluated on the evaluation sample.
+Experiment 8 (error of the fitted distributions) has two populations without decoy structure, with prototypes drawn anew for every replicate: three latent profiles with the compositions of Experiment 1 at purity 0.85 (three strata) and the four latent profiles of Experiment 3 (four strata). The factor is the number of persons the first-stage model is fitted on (250, 500, 1000, 2000, 4000, 8000, 16000, 32000), as nested subsets of one fitting sample per replicate: 2 cells with 200 replicates each, and 8 subsets with 9 estimators give 28,800 rows in `exp8-replicates.csv`. The rows of Experiment 8 hold population quantities only: every rule is fitted on the subset and evaluated on the evaluation sample.
 
 Experiment 9 (design arms that depend on covariates) has three latent profiles with the compositions of Experiment 1 at purity 0.85, without decoy structure, with prototypes drawn anew for every replicate and with probabilities of the design arms that depend on the first three covariates. The factor is n (1500, 3000): 2 cells with 200 replicates each and 1,600 rows in `exp9-replicates.csv`, from two stratifiers, each with weights and without weights.
+
+Experiment 10 (Q21) has three latent profiles and a true PNS of 0.30. The share of always units equals the width of the identified set (0, 0.02 or 0.06). Sample sizes are 600 and 1,500.
+
+Experiment 11 (Q27 to Q29) varies treatment choice by response type within three latent profiles. Selection on gains (`gamma` = 0 or 2) shifts the logit of choosing x up for helped units and down for hurt units. Selection on levels (`lam` = 0, 1, 2 or 4) shifts the logit up for always units and down for never units. Sample sizes of 600, 1,500 and 3,000 complete the 24 cells.
+
+In Experiments 1 to 5 and 11, each replicate adds a two-arm sample of the same size as the three-arm sample. The seed sequence for the two-arm sample extends the replicate key by 6. The inner splits use the two children of the key extended by 10, and the whole-sample critical values use the key extended by 7.
 
 The estimators of Q14 to Q17 run on the data sets of Experiments 1 to 5 and 7: a replicate keeps the sample, the evaluation sample and the two folds of its rows of Q1 to Q13, and the random numbers of the estimators come from the children of the seed sequence of the replicate extended by the entry 4. In each of the 65 cells of Experiments 1 to 5 a replicate has 14 rows, the eleven estimators with two folds from `one-stratum` to `choice-fit` and the three estimators of the bounds per subgroup. Ten cells add the two estimators with five folds: the eight cells of Experiment 1 with three latent profiles, decoy structure and purity 0 or 0.85, and the two cells of Experiment 4 with n of 600 and 1500. In each of the eight cells of Experiment 7 a replicate has three rows: `one-stratum`, `clusters-tuned` and `person-classes`. The replicate tables of Q14 to Q17 hold 137,600 rows for Experiment 1, 16,800 for Experiment 2, 11,200 for Experiment 3, 12,000 for Experiment 4, 8,400 for Experiment 5 and 24,000 for Experiment 7.
 
 ## Tables
 
-The folder `results/tables/` holds 55 tables. `simulation.py`, `simulation_more.py` and `summarize.py` write 35 tables: nine replicate tables (`exp1-replicates.csv` to `exp9-replicates.csv`), nine cell tables (`exp1-cells.csv` to `exp9-cells.csv`) and 17 tables of questions Q1 to Q13 (`q1-validity.csv` to `q13-design-arms.csv`). `simulation_added.py` and `summarize_added.py` write 20 tables: six replicate tables (`exp1-added-replicates.csv` to `exp5-added-replicates.csv` and `exp7-added-replicates.csv`), six cell tables (`exp1-added-cells.csv` to `exp5-added-cells.csv` and `exp7-added-cells.csv`) and eight tables of questions Q14 to Q17 (`q14-first-stage.csv` to `q17-folds.csv`). The table of a question carries the number of the question in the file name. The archive stores the two largest tables compressed, as `exp1-replicates.csv.gz` and `exp1-added-replicates.csv.gz`; `pandas.read_csv` reads a compressed table directly.
+The folder `results/tables/` holds 73 simulation tables. The file names starting with `exp` identify replicate and cell tables for Q1 to Q17. The prefixes `checks`, `review` and `design` identify the later replicate tables. Each question summary carries the question number in the file name. The archive compresses tables larger than 90 MiB, including `exp1-replicates.csv.gz` and `exp1-added-replicates.csv.gz`. `pandas.read_csv` reads compressed tables directly.
 
-Population quantities come from the evaluation sample of a replicate: 20,000 covariate vectors drawn from the population of the replicate, with the exact distribution of the augmented outcome at every covariate vector. Widths, errors and coverage concern the PNS for x = 1, y = 1 unless a column names PN or PS. The PNS bounds are the Tian-Pearl bounds: the lower bound is the largest of four lower terms and the upper bound is the smallest of four upper terms. The binding terms of a distribution attain the two bounds, the binding pattern is the pair of the binding lower and the binding upper term, and the margin is the gap in width between the narrowest and the second narrowest pair of a lower and an upper term. The identified set is the interval of the population bounds of the full covariates; for `oracle` the ends of the identified set are the exact bounds of the true latent profiles. An interval with a lower limit above the upper limit is an empty intersection, counted with the width 0 and as an interval that contains no value. A column is empty in the rows of the estimators without the quantity of the column.
+Population quantities come from the evaluation sample of a replicate: 20,000 covariate vectors drawn from the population of the replicate, with the exact distribution of the augmented outcome at every covariate vector. Widths, errors and coverage concern the PNS for x = 1, y = 1 unless a column names PN or PS. For the Tian-Pearl PNS bounds, the lower bound is the largest of four lower terms and the upper bound is the smallest of four upper terms. The binding terms of a distribution attain the two bounds, the binding pattern is the pair of the binding lower and the binding upper term, and the margin is the gap in width between the narrowest and the second narrowest pair of a lower and an upper term. The identified set is the interval of the population bounds of the full covariates for the terms in use (Tian-Pearl or Fréchet). For `oracle` the ends of the identified set are the exact bounds of the true latent profiles. An interval with a lower limit above the upper limit is an empty intersection, counted with the width 0 and as an interval that contains no value. A column is empty in the rows of the estimators without the quantity of the column.
 
 ### Prefixes of estimates and intervals
 
@@ -183,9 +269,9 @@ The second table of prefixes describes the estimators of Q14 to Q17 in the table
 
 | Prefix | Estimate and 95% interval |
 |---|---|
-| `sel` | the bounds of the selection maps of the folds, with the intersection of the fold intervals: the Imbens-Manski intervals of the F folds, each at the level 1 - 0.05 / F, with the level 0.95 by the union bound |
+| `sel` | the bounds of the selection rules of the folds, with the intersection of the fold intervals: the Imbens-Manski intervals of the F folds, each at the level 1 - 0.05 / F, with the level 0.95 by the union bound |
 | `selavg` | pooled interval: the Imbens-Manski interval built on the bounds `sel` and their standard errors, which treat the folds as independent |
-| `comb` | combined interval: the intersection of the fold intervals, each at the level 1 - 0.025 / F, with the whole-sample interval without strata at the level 0.975, with the level 0.95 by the union bound |
+| `comb` | earlier combined interval for Q14 to Q17, the intersection of the fold intervals at 1 - 0.025 / F each with the whole-sample interval at 0.975 per side (see Q20 for point identification) |
 | `combavg` | the pooled interval at the level 0.975 intersected with the whole-sample interval without strata at the level 0.975; the protocol states no guarantee for the interval |
 | `sim` | whole-sample interval without strata, with a simultaneous critical value for the terms of a bound; one interval per replicate, repeated in the rows of all estimators |
 
@@ -283,7 +369,7 @@ One row per population, replicate, number of persons of the fit and estimator of
 | experiment | 8 |
 | population | 1 for three latent profiles with the compositions of Experiment 1 at purity 0.85, 3 for the four latent profiles of Experiment 3 |
 | k | number of strata: 3 in population 1, 4 in population 3 |
-| fit_size | number of persons the relevance model is fitted on |
+| fit_size | number of persons the first-stage model is fitted on |
 | replicate | replicate number, from 0 |
 | true_pns | true PNS of the simulated population |
 | full_lower, full_upper | population PNS bounds stratified by the full covariates, averaged over the evaluation sample |
@@ -664,7 +750,7 @@ The two files hold one table: one row per population, number of persons of the f
 | Column | Description |
 |---|---|
 | population | 1 for three latent profiles with the compositions of Experiment 1 at purity 0.85 (three strata), 3 for the four latent profiles of Experiment 3 (four strata) |
-| fit_size | number of persons the relevance model is fitted on |
+| fit_size | number of persons the first-stage model is fitted on |
 | estimator | estimator label |
 | replicates | number of replicates without failure |
 | pop_width | mean width of the population PNS bounds of the estimator: the bounds of the stratifier on the evaluation sample; for `unit-terms`, the population value of the bounds with terms selected per person; for `fitted-average`, the population value of the average of fitted bounds |
@@ -703,7 +789,7 @@ The two files hold one table: one row per cell and estimator of Experiment 9.
 
 ### exp1-added-replicates.csv, exp2-added-replicates.csv, exp3-added-replicates.csv, exp4-added-replicates.csv, exp5-added-replicates.csv and exp7-added-replicates.csv
 
-One row per cell, replicate and estimator of Q14 to Q17. A description that names experiments or estimators limits the column to the named tables and rows. The columns of fold 2, fold 3 and fold 4 stand in the tables of Experiments 1 and 4 and are filled in the rows of `clusters-tuned-f5` and `person-classes-f5`. The rows of `labels-clusters`, `labels-classes` and `labels-classes-person` hold the columns of the cell and of the replicate, `estimator`, `error`, `folds`, `seconds` and the columns from `labels` to `label2_full_upper`; every other row holds the estimates and the intervals of a selection map per fold. An estimate of a bound outside [0, 1] is kept, and the limits of every interval are cut to [0, 1].
+One row per cell, replicate and estimator of Q14 to Q17. A description that names experiments or estimators limits the column to the named tables and rows. The columns of fold 2, fold 3 and fold 4 stand in the tables of Experiments 1 and 4 and are filled in the rows of `clusters-tuned-f5` and `person-classes-f5`. The rows of `labels-clusters`, `labels-classes` and `labels-classes-person` hold the columns of the cell and of the replicate, `estimator`, `error`, `folds`, `seconds` and the columns from `labels` to `label2_full_upper`; every other row holds the estimates and the intervals of a selection rule per fold. An estimate of a bound outside [0, 1] is kept, and the limits of every interval are cut to [0, 1].
 
 The columns from `true_pns` to `sim975_ci_upper` hold the quantities of the columns with the same names in `exp1-replicates.csv` to `exp5-replicates.csv` and `exp7-replicates.csv`, computed again from the same data set. In Experiments 1, 2, 3 and 7 the estimates, the standard errors and the two intervals of `one-stratum` are the quantities of the columns `arm_lower`, `arm_upper`, `arm_se_lower`, `arm_se_upper`, `arm_ci_lower`, `arm_ci_upper`, `arm_avg_ci_lower` and `arm_avg_ci_upper` in the rows of `plain`. In all 21,000 replicates the repeated values agree with the stored rows up to 2e-14.
 
@@ -718,11 +804,11 @@ The intervals follow the second table of prefixes. The limits of the pooled inte
 | full_pn_lower, full_pn_upper, full_ps_lower, full_ps_upper | population bounds on PN and PS stratified by the full covariates |
 | sim_ci_lower, sim_ci_upper | whole-sample 95% interval without strata, with a simultaneous critical value for the terms of a bound (4,000 normal draws with the estimated correlation of the terms); the same values in all rows of a replicate |
 | sim975_ci_lower, sim975_ci_upper | the whole-sample interval without strata at the level 0.975 |
-| eval_log_prob_exact | mean, over the evaluation sample, of the log probability of the observed cell of a person given the design arm at the exact distribution of the augmented outcome; the value of `eval_log_prob` for a relevance model without error |
+| eval_log_prob_exact | mean, over the evaluation sample, of the log probability of the observed cell of a person given the design arm at the exact distribution of the augmented outcome; the value of `eval_log_prob` for a first-stage model without error |
 | estimator | estimator label |
 | error | message of a failed fit; empty otherwise |
 | folds | number of folds of the estimator: 2, and 5 in the rows of `clusters-tuned-f5` and `person-classes-f5` |
-| sel_lower, sel_upper | PNS bounds of the estimator: sums over the design arms of the mean scores of the selected terms over all persons, adjusted by the fitted means of the scores; every person carries the terms of the selection map of the fold of the person, a map fitted on the persons outside the fold |
+| sel_lower, sel_upper | PNS bounds of the estimator: sums over the design arms of the mean scores of the selected terms over all persons, adjusted by the fitted means of the scores; every person carries the terms of the selection rule of the fold of the person, a map fitted on the persons outside the fold |
 | sel_se_lower, sel_se_upper | standard errors of `sel_lower` and `sel_upper` in closed form, with the folds treated as independent |
 | sel_ci_lower, sel_ci_upper | 95% interval: the intersection of the Imbens-Manski intervals of the folds, each at the level 1 - 0.05 / F for F folds (0.975 for two folds, 0.99 for five folds); a lower limit above the upper limit marks an empty intersection |
 | sel_avg_ci_lower, sel_avg_ci_upper | pooled interval: Imbens-Manski 95% interval built on `sel_lower`, `sel_upper` and their standard errors |
@@ -732,21 +818,21 @@ The intervals follow the second table of prefixes. The limits of the pooled inte
 | combavg_ci_lower, combavg_ci_upper | intersection of the interval `sel_avg975_ci` with the interval `sim975_ci`; a lower limit above the upper limit marks an empty intersection |
 | pop_lower, pop_upper | population value of the bounds of the fold maps: for every fold the means, over the evaluation sample, of the selected lower term and of the selected upper term at the exact distributions, averaged with the shares of the folds in the sample; the target of `sel_lower` and `sel_upper` |
 | loss | width lost relative to the full covariates, (full_lower - pop_lower) + (pop_upper - full_upper) |
-| family_fold0, family_fold1, family_fold2, family_fold3, family_fold4 | family of the selection map of fold 0 to fold 4: `one` for one pair of terms for all persons, `clusters` for k-means clusters on the logistic relevance model, `boost-clusters` for k-means clusters on the relevance model with gradient-boosted trees, `classes` for the terms of every person at the latent-class relevance model, `classes-strata` for the classes of the latent-class relevance model as strata, `logistic` for the terms of every person at the logistic relevance model |
-| k_fold0, k_fold1, k_fold2, k_fold3, k_fold4 | number of strata or classes of the selection map of fold 0 to fold 4; 1 for the family `one` and 0 for the family `logistic` |
-| penalty_fold0, penalty_fold1, penalty_fold2, penalty_fold3, penalty_fold4 | penalty of the first stage of the selection map of fold 0 to fold 4: the penalty of the logistic relevance model for the families `clusters` and `logistic`, the penalty constant of the latent-class relevance model for the families `classes` and `classes-strata`; empty for the families `one` and `boost-clusters` |
+| family_fold0, family_fold1, family_fold2, family_fold3, family_fold4 | family of the selection rule of fold 0 to fold 4: `one` for one pair of terms for all persons, `clusters` for k-means clusters on the logistic first-stage model, `boost-clusters` for k-means clusters on the first-stage model with gradient-boosted trees, `classes` for the terms of every person at the latent class model, `classes-strata` for the classes of the latent class model as strata, `logistic` for the terms of every person at the logistic first-stage model |
+| k_fold0, k_fold1, k_fold2, k_fold3, k_fold4 | number of strata or classes of the selection rule of fold 0 to fold 4; 1 for the family `one` and 0 for the family `logistic` |
+| penalty_fold0, penalty_fold1, penalty_fold2, penalty_fold3, penalty_fold4 | penalty of the first stage of the selection rule of fold 0 to fold 4: the penalty of the logistic first-stage model for the families `clusters` and `logistic`, the penalty constant of the latent class model for the families `classes` and `classes-strata`; empty for the families `one` and `boost-clusters` |
 | seconds | running time in seconds of the estimates, the intervals and the population values of the row; in the rows of the bounds per subgroup, the running time of the bounds and of the values of the subgroups |
-| fit_seconds | running time in seconds of the choices and of the fits of the selection maps of all folds; one value for all rows of a replicate with the same number of folds |
-| logistic_penalty_fold0, logistic_penalty_fold1, logistic_penalty_fold2, logistic_penalty_fold3, logistic_penalty_fold4 | penalty of the logistic relevance model chosen by the predictive fit inside the fitting sample of fold 0 to fold 4: 1, 10 or 100; the same value in all rows of a replicate with the same number of folds |
-| gain_fit_fold0, gain_fit_fold1, gain_fit_fold2, gain_fit_fold3, gain_fit_fold4 | gain of the selection map of `person-classes` on the inner split of the fitting sample of fold 0 to fold 4; the same value in all rows of a replicate with the same number of folds |
+| fit_seconds | running time in seconds of the choices and of the fits of the selection rules of all folds; one value for all rows of a replicate with the same number of folds |
+| logistic_penalty_fold0, logistic_penalty_fold1, logistic_penalty_fold2, logistic_penalty_fold3, logistic_penalty_fold4 | penalty of the logistic first-stage model chosen by the predictive fit inside the fitting sample of fold 0 to fold 4: 1, 10 or 100; the same value in all rows of a replicate with the same number of folds |
+| gain_fit_fold0, gain_fit_fold1, gain_fit_fold2, gain_fit_fold3, gain_fit_fold4 | gain of the selection rule of `person-classes` on the inner split of the fitting sample of fold 0 to fold 4; the same value in all rows of a replicate with the same number of folds |
 | gain_fit_se_fold0, gain_fit_se_fold1, gain_fit_se_fold2, gain_fit_se_fold3, gain_fit_se_fold4 | standard error of the gain of the column `gain_fit_fold0` to `gain_fit_fold4` of the same fold |
 | choice_fold0, choice_fold1 | Experiments 1 to 5, rows with two folds: family chosen for `choice` inside the fitting sample of fold 0 and of fold 1: `clusters-tuned`, `boost-clusters`, `person-classes` (the map of `person-classes-rule`) or `one` (no positive gain); the same value in all rows of a replicate with two folds |
 | choice_fit_fold0, choice_fit_fold1 | Experiments 1 to 5, rows with two folds: family chosen for `choice-fit` inside the fitting sample of fold 0 and of fold 1: `clusters-tuned`, `boost-clusters`, `person-classes` (the map of `person-classes`) or `one` (no positive gain); the same value in all rows of a replicate with two folds |
 | sel_pn_lower, sel_pn_upper, sel_ps_lower, sel_ps_upper | Experiments 1 to 5, rows of `clusters-tuned` and `classes-strata`: bounds on PN and on PS with the strata of the fold maps and the binding terms of every stratum selected out of fold: the terms bind at the margins of the stratum among the persons outside the fold, shrunk toward the pooled margins by the weight of 20 persons per design arm, and are evaluated among the persons of the fold; strata with fewer than 2 persons of a design arm in the fold are merged, and the bounds of the two folds are averaged; values outside [0, 1] are kept; `sel_ps_lower` and `sel_ps_upper` are empty in 1 replicate of Experiment 1, in which the free-choice arm of a fold holds no person in the conditioning cell of PS, and the interval of the replicate has the limits 0 and 1 |
 | sel_pn_ci_lower, sel_pn_ci_upper, sel_ps_ci_lower, sel_ps_ci_upper | Experiments 1 to 5, rows of `clusters-tuned` and `classes-strata`: 95% interval for PN and for PS, the intersection of the Imbens-Manski intervals of the two folds, each at the level 0.975, with bootstrap standard errors (200 resamples within folds and design arms, memberships and selected terms held fixed), cut to [0, 1] |
-| fit_rmse | rows with the terms of every person in all folds (`person-logistic-tuned`, `person-classes`, `person-classes-f5`, and the replicates of `person-classes-guard`, `person-classes-rule`, `choice` and `choice-fit` with the family `classes` in all folds): error of the fitted distributions, the root of the mean, over the evaluation sample, of the squared Euclidean distance between the fitted and the exact distribution of the augmented outcome, averaged over the relevance models of the folds with the shares of the folds in the sample |
-| agree_lower, agree_upper | rows with the terms of every person in all folds: share of the evaluation sample whose selected lower term and whose selected upper term is the binding term at the exact distribution, averaged over the relevance models of the folds with the shares of the folds in the sample |
-| eval_log_prob | rows with the terms of every person in all folds: predictive fit on the evaluation sample, the mean log probability of the observed cell of a person given the design arm at the fitted distribution, averaged over the relevance models of the folds with the shares of the folds in the sample |
+| fit_rmse | rows with the terms of every person in all folds (`person-logistic-tuned`, `person-classes`, `person-classes-f5`, and the replicates of `person-classes-guard`, `person-classes-rule`, `choice` and `choice-fit` with the family `classes` in all folds): error of the fitted distributions, the root of the mean, over the evaluation sample, of the squared Euclidean distance between the fitted and the exact distribution of the augmented outcome, averaged over the first-stage models of the folds with the shares of the folds in the sample |
+| agree_lower, agree_upper | rows with the terms of every person in all folds: share of the evaluation sample whose selected lower term and whose selected upper term is the binding term at the exact distribution, averaged over the first-stage models of the folds with the shares of the folds in the sample |
+| eval_log_prob | rows with the terms of every person in all folds: predictive fit on the evaluation sample, the mean log probability of the observed cell of a person given the design arm at the fitted distribution, averaged over the first-stage models of the folds with the shares of the folds in the sample |
 | labels | Experiments 1 to 5, rows of `labels-clusters`, `labels-classes` and `labels-classes-person`: number of subgroups with bounds, at most 3. The labels of the two fold encoders are aligned by the Hungarian assignment on the agreement of their memberships over all persons, a person takes the label of the largest membership under the encoder fitted without the fold of the person, and a subgroup has bounds when every fold holds two or more of its persons in every design arm |
 | label_cover_truth | True when the interval of every subgroup contains the true PNS of the subgroup |
 | label_cover_lower, label_cover_upper | True when the interval of every subgroup contains the lower end, and True when the interval of every subgroup contains the upper end, of the bounds of the subgroup with the full covariates |
@@ -784,12 +870,12 @@ One row per cell and estimator of Q14 to Q17, over the replicates without failur
 | combavg_ci_lower, combavg_ci_upper | mean limits of the pooled interval at the level 0.975 intersected with the whole-sample interval without strata at the level 0.975 |
 | pop_lower, pop_upper | mean population value of the bounds of the fold maps |
 | loss | mean width lost relative to the full covariates, (full_lower - pop_lower) + (pop_upper - full_upper) |
-| k_fold0, k_fold1, k_fold2, k_fold3, k_fold4 | mean number of strata or classes of the selection map of fold 0 to fold 4, with 1 for one pair of terms for all persons and 0 for the terms of every person at the logistic relevance model |
-| penalty_fold0, penalty_fold1, penalty_fold2, penalty_fold3, penalty_fold4 | mean penalty of the first stage of the selection map of fold 0 to fold 4, over the replicates with a penalty |
+| k_fold0, k_fold1, k_fold2, k_fold3, k_fold4 | mean number of strata or classes of the selection rule of fold 0 to fold 4, with 1 for one pair of terms for all persons and 0 for the terms of every person at the logistic first-stage model |
+| penalty_fold0, penalty_fold1, penalty_fold2, penalty_fold3, penalty_fold4 | mean penalty of the first stage of the selection rule of fold 0 to fold 4, over the replicates with a penalty |
 | seconds | mean running time in seconds of the estimates, the intervals and the population values of the row |
-| fit_seconds | mean running time in seconds of the choices and of the fits of the selection maps of all folds |
-| logistic_penalty_fold0, logistic_penalty_fold1, logistic_penalty_fold2, logistic_penalty_fold3, logistic_penalty_fold4 | mean penalty of the logistic relevance model chosen inside the fitting sample of fold 0 to fold 4 |
-| gain_fit_fold0, gain_fit_fold1, gain_fit_fold2, gain_fit_fold3, gain_fit_fold4 | mean gain of the selection map of `person-classes` on the inner split of the fitting sample of fold 0 to fold 4 |
+| fit_seconds | mean running time in seconds of the choices and of the fits of the selection rules of all folds |
+| logistic_penalty_fold0, logistic_penalty_fold1, logistic_penalty_fold2, logistic_penalty_fold3, logistic_penalty_fold4 | mean penalty of the logistic first-stage model chosen inside the fitting sample of fold 0 to fold 4 |
+| gain_fit_fold0, gain_fit_fold1, gain_fit_fold2, gain_fit_fold3, gain_fit_fold4 | mean gain of the selection rule of `person-classes` on the inner split of the fitting sample of fold 0 to fold 4 |
 | gain_fit_se_fold0, gain_fit_se_fold1, gain_fit_se_fold2, gain_fit_se_fold3, gain_fit_se_fold4 | mean standard error of the gain of fold 0 to fold 4 |
 | sel_pn_lower, sel_pn_upper, sel_ps_lower, sel_ps_upper | rows of `clusters-tuned` and `classes-strata`: mean bounds on PN and on PS with binding terms selected out of fold |
 | sel_pn_ci_lower, sel_pn_ci_upper, sel_ps_ci_lower, sel_ps_ci_upper | rows of `clusters-tuned` and `classes-strata`: mean limits of the 95% interval for PN and for PS |
@@ -848,7 +934,7 @@ One row per cell and estimator, Experiments 1 to 5 and 7. The rows with the sour
 | eval_log_prob | source `added`, rows with the terms of every person: mean predictive fit on the evaluation sample, the mean log probability of the observed cell of a person given the design arm at the fitted distribution, over the replicates with the terms of every person in all folds |
 | eval_log_prob_exact | source `added`: mean log probability of the observed cells of the evaluation sample given the design arm at the exact distributions |
 | agree_lower, agree_upper | rows with the terms of every person: mean share of the evaluation sample whose selected lower term and whose selected upper term is the binding term at the exact distribution; for the source `reference`, in the rows of `unit-terms` and `unit-terms-boost` |
-| fit_seconds | source `added`: mean running time in seconds of the choices and of the fits of the selection maps of all folds, one time for all estimators of a replicate with the same number of folds |
+| fit_seconds | source `added`: mean running time in seconds of the choices and of the fits of the selection rules of all folds, one time for all estimators of a replicate with the same number of folds |
 | sel_ci_width, selavg_ci_width, comb_ci_width, combavg_ci_width, sim_ci_width | mean length of the 95% interval; `combavg_ci_width` for the source `added` |
 | sel_ci_width_se, selavg_ci_width_se, comb_ci_width_se, sim_ci_width_se | Monte Carlo standard error of the mean length of the 95% interval |
 | sel_covers_truth, selavg_covers_truth, comb_covers_truth, combavg_covers_truth, sim_covers_truth | share of replicates whose interval contains the true PNS; `combavg_covers_truth` for the source `added` |
@@ -879,8 +965,8 @@ One row per cell, estimator, quantity and value, Experiments 1 to 5 and 7: the d
 |---|---|
 | experiment, purity, decoy, n, k | cell: experiment, purity of the response types within the latent profiles, decoy structure (True when present), sample size and number of strata of the cell (the number of latent profiles in Experiments 1 and 7, four in Experiments 2 to 5; the rows of an estimator with a number of strata of its own keep the number of the cell); purity is 0 in Experiment 3, whose compositions are given in the protocol, and -1 in Experiments 4 and 5, the experiments without the factor |
 | estimator | estimator label |
-| quantity | choice described by the row: `logistic_penalty`, the penalty of the logistic relevance model chosen by the predictive fit (rows of `clusters-tuned`); `family`, the family of the selection map of a fold; `number`, the number of strata or classes of the selection map of a fold; `penalty`, the penalty of the first stage of the selection map of a fold; `choice`, the family chosen for `choice` (rows of `choice`); `choice_fit`, the family chosen for `choice-fit` (rows of `choice-fit`) |
-| value | value of the quantity: 1, 10 or 100 for `logistic_penalty`; `one`, `clusters`, `boost-clusters`, `classes`, `classes-strata` or `logistic` for `family`; 0, 1, 2, 3, 4 or 6 for `number`, with 1 for one pair of terms for all persons and 0 for the terms of every person at the logistic relevance model; 1, 10, 30 or 100 for `penalty`; `clusters-tuned`, `boost-clusters`, `person-classes` or `one` for `choice` and `choice_fit` |
+| quantity | choice described by the row: `logistic_penalty`, the penalty of the logistic first-stage model chosen by the predictive fit (rows of `clusters-tuned`); `family`, the family of the selection rule of a fold; `number`, the number of strata or classes of the selection rule of a fold; `penalty`, the penalty of the first stage of the selection rule of a fold; `choice`, the family chosen for `choice` (rows of `choice`); `choice_fit`, the family chosen for `choice-fit` (rows of `choice-fit`) |
+| value | value of the quantity: 1, 10 or 100 for `logistic_penalty`; `one`, `clusters`, `boost-clusters`, `classes`, `classes-strata` or `logistic` for `family`; 0, 1, 2, 3, 4 or 6 for `number`, with 1 for one pair of terms for all persons and 0 for the terms of every person at the logistic first-stage model; 1, 10, 30 or 100 for `penalty`; `clusters-tuned`, `boost-clusters`, `person-classes` or `one` for `choice` and `choice_fit` |
 | share | share of the fold maps with the value among the fold maps with a value of the quantity |
 | folds | number of fold maps with a value of the quantity: the number of folds times the number of replicates for every quantity other than `penalty`; for `penalty`, the fold maps of the families `clusters`, `logistic`, `classes` and `classes-strata` |
 
@@ -1022,11 +1108,32 @@ One row per cell (`scripts/summarize_checks.py`), from the rows of the variant `
 | comb_ci_width, comb_covers_truth, comb_covers_lower_end, comb_covers_upper_end | the same for the combined interval |
 | single_ci_width_se, singlecomb_ci_width_se, sel_ci_width_se, comb_ci_width_se | Monte Carlo standard errors of the mean lengths |
 
+### Tables of Q20 to Q29
+
+`review-replicates.csv` holds the replicates for Q20 to Q25. Q26 summarizes the Q14 replicates. The two tables `design-replicates.csv` and `design-dualbounds-replicates.csv` give the ibstrata estimates by estimator and the dual bounds by sample, respectively. In Experiment 11, `gamma` and `lam` identify selection on gains and on levels.
+
+| Table | Measures |
+|---|---|
+| `q20-recalibrated.csv` | Length and coverage under both calibrations, with paired differences in length |
+| `q21-point-identification.csv` | Length and coverage by estimator and interval in Experiment 10, with `always` giving the width of the identified set |
+| `q22-forced-arms.csv` | Widths, lengths, coverage and the share of the forced-term interval length removed by adding terms involving choice |
+| `q22-reproduction.csv` | Numbers of rows compared and largest absolute differences from Q14 |
+| `q23-single-split-subgroups.csv` | Simultaneous coverage, mean length and frequency of disjoint subgroup intervals |
+| `q24-selection-loss.csv` | Share of units with zero loss, mean excess width and agreement with the first binding term at each end |
+| `q25-horvitz-thompson.csv` | Errors, standard errors and coverage for the Hájek and Horvitz-Thompson forms in Experiment 9 |
+| `q26-coverage-detail.csv` | Coverage of both ends together and of points one quarter, one half and three quarters of the way across the identified set |
+| `q27-free-choice-population.csv` | Mean widths and gains per cell, with `gain_lower` and `gain_upper` giving the gains at the two ends with the full covariates |
+| `q27-replicate-gains.csv` | Distribution of gains across replicates by experiment |
+| `q28-two-arm.csv` | Length, coverage, population width, differences in length and the criteria for a contribution from choice |
+| `q29-dualbounds.csv` | Dual bounds and matched intervals with and without clipping to [0, 1], including counts of failed fits |
+
+For Q28, `rule_population` marks a reduction of at least 0.02 in population width with the full covariates. The indicator `rule_length` marks a mean combined interval shorter for three arms than for two by more than two standard errors. The indicator `rule_both` marks cells meeting both criteria.
+
 ## Application
 
-The application bounds the share of respondents whom an account of abortion care moves from the answer No to the answer Yes on legal access to abortion (persuasion, the PNS of the account for the answer Yes) and the share whom the account moves from the answer Yes to the answer No (backlash, the PNS of the account for the answer No). The application adds bounds for learned subgroups, bounds on PN and PS and two checks of the design assumptions. `application/PROTOCOL.md` states the five questions (A1 to A5), the variables, the estimators, the random numbers, the outputs and the limitations.
+The application bounds the share of respondents whom an account of abortion care moves from the answer No to the answer Yes on legal access to abortion (persuasion, the PNS of the account for the answer Yes) and the share whom the account moves from the answer Yes to the answer No (backlash, the PNS of the account for the answer No). The application adds bounds for learned subgroups, bounds on PN and PS and two checks of the design assumptions. `application/PROTOCOL.md` states the original questions (A1 to A5), the additional checks (A6 to A11), the variables, the estimators, the random numbers, the outputs and the limitations.
 
-The source data are the replication data of Testa, Schenk and Essel (2025), *Replication Data for: The Personal Is Political: Assessing the Effects of Personal Narratives on Public Opinion*, Harvard Dataverse, version 1.0, https://doi.org/10.7910/DVN/3BSS5C, released by the authors of the data under CC0 1.0. The article of the data is Schenk, Testa and Essel, The Personal is Political: Assessing the Effects of Personal Narratives on Public Opinion, *American Politics Research* 54(3), 279-291, https://doi.org/10.1177/1532673X251367376. `download.py` fetches the files of the Dataverse record, and `extract.R` writes the analysis file `application/data/analysis.csv` from the raw file `01_data/01_raw/abortion_raw.rda` of `apr_dataverse.zip`. The analysis file holds no panel identifier and no text answer.
+The source data are the replication data of Testa, Schenk and Essel (2025), *Replication Data for: The Personal Is Political: Assessing the Effects of Personal Narratives on Public Opinion*, Harvard Dataverse, version 1.0, https://doi.org/10.7910/DVN/3BSS5C, released by the authors of the data under CC0 1.0. The [source article](https://doi.org/10.1177/1532673X251367376) describes the survey experiment. `download.py` fetches the files of the Dataverse record, and `extract.R` writes the analysis file `application/data/analysis.csv` from the raw file `01_data/01_raw/abortion_raw.rda` of `apr_dataverse.zip`. The analysis file holds no panel identifier and no text answer.
 
 Every respondent of the survey experiment is assigned at random to forced exposure or to choice, with the probability 1/2 each. Under forced exposure the respondent is assigned to the control condition without an account, to the general argument or to the personal narrative, with the probability 1/3 each. Under choice the respondent receives the offer of the general argument or of the personal narrative, with the probability 1/2 each, reads the account after the answer Yes to the offer and proceeds without an account after the answer No. The treatment x is the display of the page with the account.
 
@@ -1034,7 +1141,7 @@ The application has two analyses, each with three design arms and the design pro
 
 The covariates are the 26 columns of `analysis.csv` from `age` to `influence_politicians`, all asked before the treatment stage. `application.py` replaces a missing value of a covariate by the median of the covariate over all 1,565 respondents.
 
-The estimators are `no-covariates`, the Tian-Pearl bounds at the proportions of the three arms with the whole-sample interval, and four estimators of Q14 with two folds within the design arms: `one-stratum`, `clusters-tuned`, `person-logistic-tuned` and the primary estimator `person-classes`. The application takes the candidates and the constants of the simulation study, and `application.py` imports the functions for the choices inside the fitting sample from `scripts/simulation_added.py`. The reported estimates use the two folds of the fold seed 0. The four estimators with folds are repeated with the fold seeds 1 to 200, and `splits.csv` summarizes every limit over the 201 splits. The subgroups and the bounds on PN and PS are computed with the fold seed 0 for the direction `persuasion`. The master seed of the application is 20261129.
+For A1 and A2 the estimators are `no-covariates`, the Tian-Pearl bounds at the proportions of the three arms with the whole-sample interval, and four estimators of Q14 with two folds within the design arms: `one-stratum`, `clusters-tuned`, `person-logistic-tuned` and the primary estimator `person-classes`. The application takes the candidates and the constants of the simulation study, and `application.py` imports the functions for the choices inside the fitting sample from `scripts/simulation_added.py`. The reported estimates use the two folds of the fold seed 0. The four estimators with folds are repeated with the fold seeds 1 to 200, and `splits.csv` summarizes every limit over the 201 splits. The subgroups and the bounds on PN and PS are computed with the fold seed 0 for the direction `persuasion`. The master seed of the application is 20261129.
 
 ### application/data/analysis.csv
 
@@ -1089,7 +1196,7 @@ One row per analysis and covariate: 52 rows. The table compares the three arms o
 
 ### application/results/compatibility.csv
 
-One row per analysis, item, treatment and answer: 48 rows. Under the assumptions of the method the probability of an answer in a forced arm is at least the joint probability, in the free-choice arm, of the treatment of the forced arm and the answer.
+One row per analysis, item, treatment and answer: 48 rows. Under the assumptions of the method the probability of an answer in a forced-treatment arm is at least the joint probability, in the free-choice arm, of the treatment of the forced-treatment arm and the answer.
 
 | Column | Description |
 |---|---|
@@ -1097,7 +1204,7 @@ One row per analysis, item, treatment and answer: 48 rows. Under the assumptions
 | item | outcome item, 1 to 6 |
 | treatment | treatment of the row: 1 for the account, with the forced x arm, and 0 for no account, with the forced x' arm |
 | answer | answer of the row: 1 for Yes, 0 for No |
-| forced_margin | share of the answer among the respondents of the forced arm of the treatment |
+| forced_margin | share of the answer among the respondents of the forced-treatment arm of the treatment |
 | choice_joint | share of the respondents of the free-choice arm with the treatment and the answer |
 | difference | `forced_margin` minus `choice_joint`; at least 0 in the population under the assumptions |
 | se | standard error of the difference, from the normal approximation of the two shares |
@@ -1121,9 +1228,9 @@ One row per analysis, item, direction and estimator: 120 rows, five estimators f
 | fold_ci_lower, fold_ci_upper | rows of the estimators with folds: 95% interval, the intersection of the Imbens-Manski intervals of the two folds, each at the level 0.975; a lower limit above the upper limit marks an empty intersection |
 | pooled_ci_lower, pooled_ci_upper | rows of the estimators with folds: pooled interval, the Imbens-Manski 95% interval built on `lower`, `upper` and their standard errors |
 | comb_ci_lower, comb_ci_upper | rows of the estimators with folds: combined 95% interval, the intersection of the Imbens-Manski intervals of the two folds, each at the level 0.9875, with the whole-sample interval without covariates at the level 0.975; a lower limit above the upper limit marks an empty intersection |
-| family_fold0, family_fold1 | rows of the estimators with folds: family of the selection map of fold 0 and of fold 1: `one` for one pair of terms for all respondents, `clusters` for k-means clusters on the logistic relevance model, `logistic` for the terms of every respondent at the logistic relevance model, `classes` for the terms of every respondent at the latent-class relevance model |
-| k_fold0, k_fold1 | rows of the estimators with folds: number of strata or classes of the selection map of fold 0 and of fold 1; 1 for the family `one` and 0 for the family `logistic` |
-| penalty_fold0, penalty_fold1 | rows of the estimators with folds: penalty of the first stage of the selection map of fold 0 and of fold 1: the penalty of the logistic relevance model for the families `clusters` and `logistic`, the penalty constant of the latent-class relevance model for the family `classes`; empty for the family `one` |
+| family_fold0, family_fold1 | rows of the estimators with folds: family of the selection rule of fold 0 and of fold 1: `one` for one pair of terms for all respondents, `clusters` for k-means clusters on the logistic first-stage model, `logistic` for the terms of every respondent at the logistic first-stage model, `classes` for the terms of every respondent at the latent class model |
+| k_fold0, k_fold1 | rows of the estimators with folds: number of strata or classes of the selection rule of fold 0 and of fold 1; 1 for the family `one` and 0 for the family `logistic` |
+| penalty_fold0, penalty_fold1 | rows of the estimators with folds: penalty of the first stage of the selection rule of fold 0 and of fold 1: the penalty of the logistic first-stage model for the families `clusters` and `logistic`, the penalty constant of the latent class model for the family `classes`; empty for the family `one` |
 
 ### application/results/splits.csv
 
@@ -1153,7 +1260,7 @@ One row per analysis, item, rule and subgroup with bounds, for the direction `pe
 | n | number of respondents of the analysis of the item |
 | lower, upper | PNS bounds of the subgroup: for every fold the sums over the design arms of the mean scores among the respondents of the subgroup in the fold, averaged with the shares of the folds in the subgroup |
 | se_lower, se_upper | standard errors of `lower` and `upper`, with the folds treated as independent |
-| rule | rule of the subgroups: `classes` for the three classes of the latent-class relevance model with three classes and its chosen penalty constant, every respondent in the class with the largest class probability, with the terms of every respondent at the fitted distribution of the model (the estimator `labels-classes-person`); `clusters` for three k-means clusters of the fitted distributions of the logistic relevance model with the chosen penalty, with one pair of terms per cluster (the estimator `labels-clusters`) |
+| rule | rule of the subgroups: `classes` for the three classes of the latent class model with three classes and its chosen penalty constant, every respondent in the class with the largest class probability, with the terms of every respondent at the fitted distribution of the model (the estimator `labels-classes-person`); `clusters` for three k-means clusters of the fitted distributions of the logistic first-stage model with the chosen penalty, with one pair of terms per cluster (the estimator `labels-clusters`) |
 | label | label of the subgroup: 0, 1 or 2 |
 | share | share of the respondents of the analysis of the item in the subgroup |
 | members | number of respondents in the subgroup |
@@ -1186,7 +1293,7 @@ One row per analysis, item, quantity and estimator, for the direction `persuasio
 | direction | `persuasion` in every row |
 | split | fold seed of the row, 0 |
 | n | number of respondents of the analysis of the item |
-| estimator | `no-covariates` for one stratum, `classes-strata` for the classes of the latent-class relevance model of `person-classes` as strata, every respondent in the class with the largest class probability |
+| estimator | `no-covariates` for one stratum, `classes-strata` for the classes of the latent class model of `person-classes` as strata, every respondent in the class with the largest class probability |
 | lower, upper | bounds on the quantity with the binding terms of every stratum selected out of fold: the terms bind at the margins of the stratum among the respondents outside the fold, shrunk toward the pooled margins by the weight of 20 respondents per design arm, and are evaluated among the respondents of the fold; strata with fewer than 2 respondents of a design arm in the fold are merged, and the bounds of the two folds are averaged; values outside [0, 1] are kept |
 | fold_ci_lower, fold_ci_upper | 95% interval for the quantity: the intersection of the Imbens-Manski intervals of the two folds, each at the level 0.975, with bootstrap standard errors (200 resamples within folds and design arms, memberships and selected terms held fixed), cut to [0, 1] |
 | quantity | `pn` for the probability of necessity, the share of the respondents who chose the account and answered Yes for whom the account was necessary for the answer Yes; `ps` for the probability of sufficiency, the share of the respondents who declined the account and answered No for whom the account would have produced the answer Yes |
@@ -1217,27 +1324,70 @@ Additional check A6 (section 8 of `application/PROTOCOL.md`, `application/script
 | lower_p05, upper_p05, fold_ci_lower_p05, fold_ci_upper_p05, pooled_ci_lower_p05, pooled_ci_upper_p05, comb_ci_lower_p05, comb_ci_upper_p05 | 5th percentile over the splits of the limit named before `_p05` |
 | lower_p95, upper_p95, fold_ci_lower_p95, fold_ci_upper_p95, pooled_ci_lower_p95, pooled_ci_upper_p95, comb_ci_lower_p95, comb_ci_upper_p95 | 95th percentile over the splits of the limit named before `_p95` |
 
+### Application tables for A7 to A11
+
+| File in `application/results/` | Content |
+|---|---|
+| `review-bounds.csv` | A7 to A9 at fold seed 0, including `person-classes-forced` for the forced terms at the same fit and `person-classes-fold-imputation` for training sample medians |
+| `review-splits.csv` | A7 limits for `person-classes` over 201 splits |
+| `design-answer-strata.csv` | A10 at fold seed 0, with `answer-strata` for all Tian-Pearl terms and `answer-strata-forced` for the forced terms |
+| `design-answer-strata-splits.csv` | A10 limits for both sets of terms over 201 splits |
+| `design-dualbounds.csv` | A11 estimates, standard errors and unclipped limits (`ci_lower`, `ci_upper`) for `dualbounds-forced` |
+
+The columns `comb_ci_*` and `comb9875_ci_*` distinguish whole-sample levels of 0.975 and 0.9875 per side in the combined interval. The split summaries give the median and the 5th and 95th percentiles of each limit.
+
 ## Running the study
 
-The runs used Python 3.12 (Windows, CPython), NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.1 and scikit-learn 1.9.1. The rows of Q1 to Q13 were computed with ibstrata 0.5.0, and the rows of Q14 to Q17 and the tables of the application with ibstrata 0.6.0. The archive holds ibstrata 0.6.1 (which also installs NetworkX). ibstrata 0.6.0 adds the modules `ibstrata.choice` and `ibstrata.latent` and the functions `fold_scores`, `map_bounds` and `label_bounds` of `ibstrata.selection` to ibstrata 0.5.0 and leaves the code of ibstrata 0.5.0 unchanged, and ibstrata 0.6.1 differs from ibstrata 0.6.0 in documentation only. `extract.R` of the application runs in any recent version of R without further packages.
+Protocol version 5 uses Python 3.12.10 (Windows, CPython), NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.1, scikit-learn 1.9.1 and the bundled ibstrata 0.11.0. The earlier runs used ibstrata 0.5.0 for Q1 to Q13, 0.6.0 for Q14 to Q17 and A1 to A5, 0.6.1 for Q18 and Q19, and 0.7.0 for Q20 to Q26 and A7 to A9. The three-arm estimators in 0.11.0 match the estimators in 0.7.0.
+
+### Simulation
+
+Run the commands from the archive root in a copy of the archive to preserve the original tables. The activation commands use Windows PowerShell. On Linux and macOS, use `source .venv/bin/activate` and `source .venv-comparator/bin/activate` for the respective environments.
 
 ```
 python -m venv .venv
-.venv\Scripts\activate             (Windows; Linux and macOS: source .venv/bin/activate)
+.\.venv\Scripts\Activate.ps1
 pip install numpy==2.5.5 scipy==1.18.1 pandas==3.1.1 scikit-learn==1.9.1
-pip install ./ibstrata-0.6.1
+pip install ./ibstrata-0.11.0
 python scripts/simulation.py --experiment all --workers 8
 python scripts/simulation_more.py --experiment all --workers 8
 python scripts/summarize.py
 python scripts/simulation_added.py --experiment all --workers 8
 python scripts/summarize_added.py
+python scripts/simulation_checks.py --workers 14
+python scripts/summarize_checks.py
+python scripts/simulation_review.py --experiment all --workers 14
+python scripts/summarize_review.py
+python scripts/simulation_design.py --experiment all --workers 14
 ```
 
-The scripts write into `results/` and replace the stored tables, so a run in a copy of the folder keeps the stored tables for comparison. The three simulation scripts write every finished cell to `results/parts/`, `simulation_added.py` under the file name `added-<tag>.csv`, and continue an interrupted run with the missing cells. A run with a failed fit records the message in `error` and adds the column `traceback`. In `simulation.py` and `simulation_more.py` a failure in the intervals for PN and PS, in the sums of arm means or in the sensitivity settings adds the column `added_error`; in `simulation_added.py` a failure in the intervals for PN and PS adds the column `ratio_error`. The stored tables hold none of the three columns. `summarize.py` reads the replicate tables of Q1 to Q13 and writes the cell tables and the tables of Q1 to Q13; the results folder is an optional argument. `summarize_added.py` reads the replicate tables of Q14 to Q17 and, for the estimators with the source `reference`, the replicate tables of Q1 to Q13, and writes the cell tables and the tables of Q14 to Q17; the results folder and the folder of the replicate tables of Q14 to Q17 are optional arguments.
+`summarize_review.py` reads the `added-*.csv`, `exp9-*.csv` and `review-*.csv` files in `results/parts/` from the preceding runs. The archive includes the result tables. The simulation scripts generate the parts and resume interrupted runs at the missing cells.
+
+### Comparator and design summaries
+
+Both scripts named `design_dualbounds.py` use the separate environment specified in `comparator/requirements.txt` and the bundled ibstrata package. The simulation script computes the dual bounds for Q29. The application script uses the supplied analysis file for A11.
+
+```
+deactivate
+python -m venv .venv-comparator
+.\.venv-comparator\Scripts\Activate.ps1
+pip install -r comparator/requirements.txt ./ibstrata-0.11.0
+python scripts/design_dualbounds.py --experiment all --workers 14
+python application/scripts/design_dualbounds.py application/data/analysis.csv
+deactivate
+.\.venv\Scripts\Activate.ps1
+python scripts/summarize_design.py
+```
+
+`summarize_design.py` reads `design-*.csv` and `dualbounds-*.csv` in `results/parts/` plus the three-arm results of Q20 and Q22 for Experiments 1 to 5 in `results/tables/review-replicates.csv`. The script writes the replicate tables and summaries for Q27 to Q29.
+
+### Options for Q1 to Q17
+
+The simulation scripts for Q1 to Q17 write every finished cell to `results/parts/`, `simulation_added.py` under the file name `added-<tag>.csv`, and continue an interrupted run with the missing cells. A run with a failed fit records the message in `error` and adds the column `traceback`. In `simulation.py` and `simulation_more.py` a failure in the intervals for PN and PS, in the sums of arm means or in the sensitivity settings adds the column `added_error`; in `simulation_added.py` a failure in the intervals for PN and PS adds the column `ratio_error`. The stored tables hold none of the three columns. `summarize.py` reads the replicate tables of Q1 to Q13 and writes the cell tables and the tables of Q1 to Q13; the results folder is an optional argument. `summarize_added.py` reads the replicate tables of Q14 to Q17 and, for the estimators with the source `reference`, the replicate tables of Q1 to Q13, and writes the cell tables and the tables of Q14 to Q17; the results folder and the folder of the replicate tables of Q14 to Q17 are optional arguments.
 
 The archive stores `exp1-replicates.csv` and `exp1-added-replicates.csv` in compressed form, with the ending `.csv.gz`. `summarize.py`, `summarize_added.py` and `compare_rows.py` read a replicate table in plain or in compressed form, and the two summary scripts take the plain file when both forms stand in the folder. A rerun of a simulation script writes the plain file beside the compressed table.
 
-The three simulation scripts take the same options:
+The options below apply to `simulation.py`, `simulation_more.py` and `simulation_added.py`.
 
 | Option | Default | Effect |
 |---|---|---|
@@ -1252,29 +1402,36 @@ The three simulation scripts take the same options:
 
 `compare_rows.py` compares the replicate tables of two runs: `python scripts/compare_rows.py <results folder> <reference folder>` matches the rows of every replicate table of the reference folder by cell, replicate and estimator and prints the largest absolute difference over the columns of the reference table other than `seconds`, `error` and `traceback`, with the columns that differ. The script matches on the columns `experiment`, `purity`, `decoy`, `n`, `k`, `replicate` and `estimator`. The replicate tables of Experiments 1 to 5 and 7 have the seven key columns, the tables of Q14 to Q17 included, so a reference folder holds copies of tables of Experiments 1 to 5 and 7. The comparison reads numbers, so a difference in a column with text values, for example `family_fold0`, stays outside the printed differences.
 
-`simulation_more.py`, `simulation_added.py` and `application.py` limit the numerical libraries to one thread per worker process: the top of each script sets each of the environment variables `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` to 1 unless the environment already defines the variable. `simulation.py` leaves the number of threads to the libraries, and with the library defaults the rows of version 2.0.0 repeat exactly on the machine of the runs. With the other thread setting the rows agree with the stored rows up to differences of the order of 1e-14: at most 4.1e-15 in a cell of Experiment 4 and at most 9.99e-15 in four cells of Experiments 1 to 3. The quantities computed again by `simulation_added.py` from the data sets of Q1 to Q13 agree with the stored rows up to 2e-14 in all 21,000 replicates. The fits of the logistic relevance model end in an iterative optimizer, so rows of the estimators built on the logistic relevance model can differ in late digits between platforms.
+`simulation_more.py`, `simulation_added.py` and `application.py` limit the numerical libraries to one thread per worker process: the top of each script sets each of the environment variables `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` to 1 unless the environment already defines the variable. `simulation.py` leaves the number of threads to the libraries, and with the library defaults the rows of version 2.0.0 repeat exactly on the machine of the runs. With the other thread setting the rows agree with the stored rows up to differences of the order of 1e-14: at most 4.1e-15 in a cell of Experiment 4 and at most 9.99e-15 in four cells of Experiments 1 to 3. The quantities computed again by `simulation_added.py` from the data sets of Q1 to Q13 agree with the stored rows up to 2e-14 in all 21,000 replicates. The fits of the logistic first-stage model end in an iterative optimizer, so rows of the estimators built on the logistic first-stage model can differ in late digits between platforms.
 
-The application runs with three commands:
+### Application
+
+The application estimators use the supplied `application/data/analysis.csv`. The following optional commands rebuild the file from the source data. For A11 with a rebuilt file, run the application command in the comparator environment after extraction. The extraction script uses base R.
 
 ```
 python application/scripts/download.py
 Rscript application/scripts/extract.R application/raw/abortion_raw.rda application/data/analysis.csv
-python application/scripts/application.py application/data/analysis.csv --workers 8
-python application/scripts/answer_strata.py application/data/analysis.csv --workers 8
-python scripts/simulation_checks.py --workers 14
-python scripts/summarize_checks.py
 ```
 
-`download.py` needs the Python standard library only. The script fetches the files of the latest version of the Dataverse record into `application/raw/`, checks every file against the MD5 checksum of the repository, unpacks `abortion_raw.rda` from `apr_dataverse.zip` and writes `MANIFEST.sha256` with SHA-256 checksums; another target folder is an optional argument. The run used version 1.0 of the record, and the files of the run have the SHA-256 checksums `286b7d1e7d502c341075caaae0323da4807e60d6bad6cde8995761101780d73b` (`apr_dataverse.zip`, 6,318,087 bytes) and `effc268ffc5917842d3e31196f97aea3cd6e3c73f1a0a4dc0508bb6d107dc8a2` (`abortion_raw.rda`, 152,496 bytes). `extract.R` takes the path of the raw file and the path of the analysis file and replaces the stored analysis file. `application.py` takes the path of the analysis file, imports `simulation.py`, `simulation_more.py` and `simulation_added.py` from `scripts/` and writes the eight tables, replacing the stored tables. The options of `application.py`:
+Run A1 to A10 in the main environment. The comparator commands above cover A11.
+
+```
+python application/scripts/application.py application/data/analysis.csv --workers 8
+python application/scripts/answer_strata.py application/data/analysis.csv --workers 8 --splits 200
+python application/scripts/review.py application/data/analysis.csv --workers 14
+python application/scripts/design_check.py application/data/analysis.csv --workers 8 --splits 200
+```
+
+`download.py` needs the Python standard library only. The script fetches the files of the latest version of the Dataverse record into `application/raw/`, checks every file against the MD5 checksum of the repository, unpacks `abortion_raw.rda` from `apr_dataverse.zip` and writes `MANIFEST.sha256` with SHA-256 checksums; another target folder is an optional argument. The run used version 1.0 of the record, and the files of the run have the SHA-256 checksums `286b7d1e7d502c341075caaae0323da4807e60d6bad6cde8995761101780d73b` (`apr_dataverse.zip`, 6,318,087 bytes) and `effc268ffc5917842d3e31196f97aea3cd6e3c73f1a0a4dc0508bb6d107dc8a2` (`abortion_raw.rda`, 152,496 bytes). `extract.R` takes the path of the raw file and the path of the analysis file and replaces the stored analysis file. `application.py` takes the path of the analysis file, imports `simulation.py`, `simulation_more.py` and `simulation_added.py` from `scripts/` and writes the eight tables of A1 to A5, replacing the stored tables. The following options apply to `application.py`.
 
 | Option | Default | Effect |
 |---|---|---|
 | `--workers` | 8 | number of worker processes |
 | `--splits` | 200 | number of further fold seeds, from 1 to the number, for `splits.csv` |
-| `--out` | `application/results/` | folder of the eight tables |
+| `--out` | `application/results/` | folder for the eight tables of A1 to A5 |
 
-On the machine of the runs, a laptop with an AMD Ryzen 9 6900HS processor (8 cores), Experiments 1 to 3 took about 16.7 hours, Experiments 4 to 9 about 8.6 hours, the estimators of Q14 to Q17 about 4.9 hours and the application about half an hour, each with 14 worker processes. The tests of ibstrata, which include the comparison of the bound functionals with the exact linear program, run with `pip install "./ibstrata-0.6.1[test]"` and `pytest ibstrata-0.6.1/tests`.
+On the machine of the runs, a laptop with an AMD Ryzen 9 6900HS processor (8 cores), Experiments 1 to 3 took about 16.7 hours, Experiments 4 to 9 about 8.6 hours, the estimators of Q14 to Q17 about 4.9 hours and the original application (A1 to A5) about half an hour, each with 14 worker processes. The tests of ibstrata, which include the comparison of the bound functionals with the exact linear program, run with `pip install "./ibstrata-0.11.0[test]"` and `pytest ibstrata-0.11.0/tests`.
 
 ## License
 
-The scripts of the simulation study and of the application are licensed under the GNU General Public License, version 3 or later (`LICENSE`), as is ibstrata 0.6.1 (`ibstrata-0.6.1/LICENSE`). The two protocols, the README and the result tables are licensed under the Creative Commons Attribution 4.0 International license (`LICENSE-DATA`). The analysis file `application/data/analysis.csv` holds columns of the replication data of Testa, Schenk and Essel (2025), which the authors of the data released under CC0 1.0; the analysis file stays under CC0 1.0.
+The scripts of the simulation study and of the application are licensed under the GNU General Public License, version 3 or later (`LICENSE`), as is ibstrata 0.11.0 (`ibstrata-0.11.0/LICENSE`). The two protocols, the README and the result tables are licensed under the Creative Commons Attribution 4.0 International license (`LICENSE-DATA`). The analysis file `application/data/analysis.csv` holds columns of the replication data of Testa, Schenk and Essel (2025), which the authors of the data released under CC0 1.0. The analysis file stays under CC0 1.0.

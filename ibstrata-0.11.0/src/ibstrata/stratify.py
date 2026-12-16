@@ -222,14 +222,20 @@ class LogisticRelevance:
 
     def fit(self, data: Design) -> LogisticRelevance:
         """Fit one multinomial logistic regression per design arm on the persons of
-        ``data`` and store the allocation probabilities of the design; an arm without
-        units raises ``ValueError``."""
+        ``data`` and store the allocation probabilities of the design. An arm with the
+        allocation probability zero (a two-arm design without the free-choice arm) gets no
+        regression and the probability zero in all its cells; any other arm without units
+        raises ``ValueError``."""
         feats = self._features(data)
         m, n_y = data.m, data.n_y
+        pi = np.asarray(data.pi, dtype=float)
         models = []
         for s in range(m + 1):
             sel = data.arm == s
             if not sel.any():
+                if pi[s] <= 0:
+                    models.append(None)
+                    continue
                 raise ValueError("a design arm has no units")
             target = data.y[sel] if s < m else data.x[sel] * n_y + data.y[sel]
             models.append(fit_softmax(feats[sel], target, n_y if s < m else m * n_y,
@@ -245,7 +251,9 @@ class LogisticRelevance:
         """
         feats = self._features(data)
         m, n_y = self._shape
-        blocks = [self._pi[s] * self._models[s].predict(feats) for s in range(m + 1)]
+        blocks = [np.zeros((feats.shape[0], n_y if s < m else m * n_y))
+                  if self._models[s] is None else self._pi[s] * self._models[s].predict(feats)
+                  for s in range(m + 1)]
         q = np.concatenate(blocks, axis=1)
         q = np.clip(q, 1e-12, None)
         return q / q.sum(axis=1, keepdims=True)
@@ -357,7 +365,12 @@ class ReachPracticeEncoder:
     the number of neighbors of the two smoothers (by default the larger of 10 and the
     square root of the number of persons), ``betas`` the annealing schedule, ``seed`` the
     seed of the annealing, and ``weighted`` weights the features of each group by
-    ``relevance_weights``.
+    ``relevance_weights``. ``starts`` is the number of runs of the annealing: the first
+    with ``seed``, run ``j`` with the seed sequence ``(seed, j)``; the fit keeps the
+    solution with the smallest value of the objective at the end of the schedule.
+    ``split`` is the rule of the annealing for copying regimes when the cap binds
+    (:meth:`ibstrata.mib.ReachPracticeBottleneck.anneal`): ``"first"`` (the rule of
+    0.7.0) or ``"best"``.
     """
 
     access_columns: np.ndarray
@@ -368,6 +381,8 @@ class ReachPracticeEncoder:
     betas: Sequence[float] = tuple(np.geomspace(0.5, 3000, 50))
     seed: int = 0
     weighted: bool = True
+    starts: int = 1
+    split: str = "first"
     _fa: np.ndarray | None = None
     _fm: np.ndarray | None = None
     _wa: np.ndarray | None = None
@@ -377,7 +392,8 @@ class ReachPracticeEncoder:
 
     def fit(self, data: Design) -> ReachPracticeEncoder:
         """Build the two nearest-neighbor smoothers on the persons of ``data``, anneal
-        the reach-practice bottleneck and keep the solution at the end of the schedule."""
+        the reach-practice bottleneck ``starts`` times and keep the solution at the end of
+        the schedule with the smallest value of the objective."""
         fa = data.features[:, self.access_columns]
         fm = data.features[:, self.practice_columns]
         self._k_nn = k = (max(10, int(round(np.sqrt(data.n)))) if self.neighbors is None
@@ -389,8 +405,16 @@ class ReachPracticeEncoder:
             self._wm = self._wm if self._wm.sum() > 0 else None
         model = ReachPracticeBottleneck(data.relevance(), knn_smoother(fa, k, weights=self._wa),
                                         knn_smoother(fm, k, weights=self._wm))
-        path = model.anneal(np.asarray(self.betas), self.k_a, self.k_m, seed=self.seed)
-        self._sol = path[-1]
+        if self.starts < 1:
+            raise ValueError("starts must be at least 1")
+        best = None
+        for j in range(self.starts):
+            seed = self.seed if j == 0 else np.random.SeedSequence([int(self.seed), j])
+            sol = model.anneal(np.asarray(self.betas), self.k_a, self.k_m, seed=seed,
+                               split=self.split)[-1]
+            if best is None or sol.lagrangian < best.lagrangian:
+                best = sol
+        self._sol = best
         self._fa, self._fm = fa, fm
         return self
 
@@ -885,15 +909,21 @@ def imbens_manski(lower: float, upper: float, se_lower: float, se_upper: float,
     return max(0.0, lower - c * se_lower), min(1.0, upper + c * se_upper)
 
 
-def pns_terms(x: int = 1, y: int = 1) -> tuple[np.ndarray, np.ndarray]:
+def pns_terms(x: int = 1, y: int = 1, arms: str = "all") -> tuple[np.ndarray, np.ndarray]:
     """Coefficients of the four lower and the four upper terms of the Tian-Pearl PNS
     bounds on the arm-conditional cell probabilities of a binary design (layout of
     :mod:`ibstrata.bounds.arms`, every arm normalized to one). The lower bound is the
     largest of the lower terms and the upper bound the smallest of the upper terms.
 
     ``x`` and ``y`` are the indices of the treatment and of the outcome of interest. Each
-    of the two arrays has one row per term and one column per cell.
+    of the two arrays has one row per term and one column per cell. With
+    ``arms = "forced"`` the arrays hold only the terms of the two forced-treatment arms,
+    the first two rows of each array: the Frechet bounds ``max{0, P(y_x) - P(y_x')}`` and
+    ``min{P(y_x), P(y'_x')}``, valid without the free-choice arm and without the
+    assumption that the mode of assignment leaves the outcome unchanged.
     """
+    if arms not in ("all", "forced"):
+        raise ValueError("arms must be 'all' or 'forced'")
     xp, yp = 1 - x, 1 - y
     p_yx, p_yxp, p_ypxp = x * 2 + y, xp * 2 + y, xp * 2 + yp
     pxy, pxyp, pxpy, pxpyp = 4 + x * 2 + y, 4 + x * 2 + yp, 4 + xp * 2 + y, 4 + xp * 2 + yp
@@ -906,6 +936,8 @@ def pns_terms(x: int = 1, y: int = 1) -> tuple[np.ndarray, np.ndarray]:
     hi[1, p_ypxp] = 1.0
     hi[2, [pxy, pxpyp]] = 1.0, 1.0
     hi[3, [p_yx, p_yxp, pxyp, pxpy]] = 1.0, -1.0, 1.0, 1.0
+    if arms == "forced":
+        return lo[:2], hi[:2]
     return lo, hi
 
 

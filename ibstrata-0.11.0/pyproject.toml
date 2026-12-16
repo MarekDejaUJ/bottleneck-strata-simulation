@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ibstrata"
-version = "0.6.1"
+version = "0.11.0"
 description = "Information-bottleneck strata for bounds on probabilities of causation from combined experimental and observational data"
 readme = "README.md"
 license = "GPL-3.0-or-later"

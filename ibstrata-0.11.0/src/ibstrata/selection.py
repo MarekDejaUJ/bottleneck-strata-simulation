@@ -42,6 +42,27 @@ def _check_binary(data: Design) -> None:
         raise ValueError("selected terms need a binary treatment and a binary outcome")
 
 
+def _check_terms(pi: np.ndarray, arms: str) -> None:
+    """A design arm with the allocation probability zero holds no persons. A design
+    without the free-choice arm serves the terms of the forced-treatment arms only, and
+    the forced-treatment arms need positive probabilities."""
+    pi = np.asarray(pi, dtype=float)
+    if (pi[:2] <= 0).any():
+        raise ValueError("both forced-treatment arms need a positive allocation probability")
+    if arms == "all" and pi[2] <= 0:
+        raise ValueError("a design without the free-choice arm serves only the terms of the "
+                         "forced-treatment arms (arms = 'forced')")
+
+
+def _arm_conditional(q: np.ndarray, pi: np.ndarray, arms: str) -> np.ndarray:
+    """Arm-conditional cell probabilities of distributions of the arm-augmented outcome,
+    zero in the cells of a design arm with the allocation probability zero."""
+    _check_terms(pi, arms)
+    w = np.asarray(pi, dtype=float)[arm_index(2, 2)][None, :]
+    q = np.atleast_2d(np.asarray(q, dtype=float))
+    return np.divide(q, w, out=np.zeros_like(q), where=w > 0)
+
+
 def _unit_weights(data: Design, weights: np.ndarray | None) -> np.ndarray:
     """Weights of the persons, scaled to mean one within every design arm."""
     w = np.ones(data.n) if weights is None else np.asarray(weights, dtype=float).copy()
@@ -69,17 +90,18 @@ def term_scores(data: Design, lower_term: np.ndarray, upper_term: np.ndarray,
     return a_lo[np.asarray(lower_term), cells], a_hi[np.asarray(upper_term), cells]
 
 
-def fitted_terms(fitted: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1
-                 ) -> tuple[np.ndarray, np.ndarray]:
+def fitted_terms(fitted: np.ndarray, pi: np.ndarray, x: int = 1, y: int = 1,
+                 arms: str = "all") -> tuple[np.ndarray, np.ndarray]:
     """Binding lower and upper term at every row of fitted distributions of the
     arm-augmented outcome.
 
     ``pi`` holds the allocation probabilities of the three design arms; ``x`` and ``y``
     are the indices of the treatment and of the outcome of interest. Among equal values
-    the first term is taken.
+    the first term is taken. ``arms = "forced"`` restricts the terms to the terms of the two forced-treatment
+    arms (:func:`ibstrata.stratify.pns_terms`).
     """
-    a_lo, a_hi = pns_terms(x, y)
-    p = np.atleast_2d(fitted) / np.asarray(pi, dtype=float)[arm_index(2, 2)][None, :]
+    a_lo, a_hi = pns_terms(x, y, arms)
+    p = _arm_conditional(fitted, pi, arms)
     return (p @ a_lo.T).argmax(axis=1), (p @ a_hi.T).argmin(axis=1)
 
 
@@ -91,7 +113,8 @@ def _arm_sums(coef: np.ndarray, prob: np.ndarray) -> np.ndarray:
 
 
 def term_fits(fitted: np.ndarray, lower_term: np.ndarray, upper_term: np.ndarray,
-              pi: np.ndarray, x: int = 1, y: int = 1) -> tuple[np.ndarray, np.ndarray]:
+              pi: np.ndarray, x: int = 1, y: int = 1, arms: str = "all"
+              ) -> tuple[np.ndarray, np.ndarray]:
     """Fitted means of the scores of selected terms: for every person and every design
     arm, the mean score of the lower and of the upper term of the person under the fitted
     distribution of the person in the arm, shape (persons, 3). The fitted means serve as
@@ -99,10 +122,11 @@ def term_fits(fitted: np.ndarray, lower_term: np.ndarray, upper_term: np.ndarray
 
     ``fitted`` holds one distribution per person, ``lower_term`` and ``upper_term`` the
     index of the terms of every person, and ``pi`` the allocation probabilities; ``x`` and
-    ``y`` are the indices of the treatment and of the outcome of interest.
+    ``y`` are the indices of the treatment and of the outcome of interest; ``arms = "forced"`` restricts the terms to the terms of the two forced-treatment
+    arms (:func:`ibstrata.stratify.pns_terms`).
     """
-    a_lo, a_hi = pns_terms(x, y)
-    p = np.atleast_2d(fitted) / np.asarray(pi, dtype=float)[arm_index(2, 2)][None, :]
+    a_lo, a_hi = pns_terms(x, y, arms)
+    p = _arm_conditional(fitted, pi, arms)
     return (_arm_sums(a_lo[np.asarray(lower_term)], p),
             _arm_sums(a_hi[np.asarray(upper_term)], p))
 
@@ -156,8 +180,19 @@ def stratum_scores(data: Design, memberships: np.ndarray, fold_of: np.ndarray,
     return h_lo, h_hi
 
 
+def _active_arms(data: Design) -> list[int]:
+    """Design arms with a positive allocation probability. An arm with the probability
+    zero holds no persons, and the terms of the forced-treatment arms have no score in
+    the free-choice arm, so the arm adds nothing to a sum of arm means."""
+    pi = np.asarray(data.pi, dtype=float)
+    for s in np.flatnonzero(pi <= 0):
+        if (data.arm == s).any():
+            raise ValueError("a design arm with the allocation probability zero holds persons")
+    return [s for s in range(data.m + 1) if pi[s] > 0]
+
+
 def _arm_mean(data: Design, score: np.ndarray, w: np.ndarray, rows: np.ndarray | None = None,
-              fit: np.ndarray | None = None) -> tuple[float, np.ndarray]:
+              fit: np.ndarray | None = None, ht: bool = False) -> tuple[float, np.ndarray]:
     """Sum over the design arms of the weighted mean score among ``rows``, and the
     influence of every person on the sum (zero outside ``rows``); the squared influences
     sum to the squared standard error times the squared number of rows.
@@ -177,7 +212,19 @@ def _arm_mean(data: Design, score: np.ndarray, w: np.ndarray, rows: np.ndarray |
         value += float(total.mean())
         influence[idx] += total - total.mean()
         resid = resid - fit[np.arange(data.n), data.arm]
-    for s in range(data.m + 1):
+    active = _active_arms(data)
+    if ht:
+        # Horvitz-Thompson form: the mean over all rows of the weighted residual, with
+        # ``w`` the inverse probability of the design arm of a person
+        for s in active:
+            if (data.arm[idx] == s).sum() < 2:
+                raise ValueError("a design arm holds fewer than two persons of the fold")
+        terms = w[idx] * resid[idx]
+        mean = float(terms.mean())
+        value += mean
+        influence[idx] += (terms - mean) * np.sqrt(n / (n - 1.0))
+        return value, influence
+    for s in active:
         sel = idx[data.arm[idx] == s]
         if sel.size < 2:
             raise ValueError("a design arm holds fewer than two persons of the fold")
@@ -222,7 +269,7 @@ class TermBounds:
 def score_bounds(data: Design, lower_score: np.ndarray, upper_score: np.ndarray,
                  fold_of: np.ndarray, level: float = 0.95,
                  weights: np.ndarray | None = None, lower_fit: np.ndarray | None = None,
-                 upper_fit: np.ndarray | None = None) -> TermBounds:
+                 upper_fit: np.ndarray | None = None, weighting: str = "hajek") -> TermBounds:
     """Estimates and intervals from scores of terms selected out of fold.
 
     Given the persons outside a fold, the scores of the persons of the fold are
@@ -237,16 +284,25 @@ def score_bounds(data: Design, lower_score: np.ndarray, upper_score: np.ndarray,
     lower and of the upper term of every person; ``fold_of`` holds the fold of every
     person. ``level`` is the level of the intervals: every fold interval has the level
     ``1 - (1 - level) / folds``. ``weights`` holds the inverse probabilities of the design
-    arm of every person given the covariates.
+    arm of every person given the covariates. With ``weighting = "hajek"`` the weighted
+    mean of a design arm is normalized by the sum of the weights in the arm; with
+    ``weighting = "horvitz-thompson"`` the estimate is the mean over all persons of the
+    weighted scores, unbiased given the persons outside the fold when ``weights`` are the
+    exact inverse probabilities, which then are required.
     """
-    w = _unit_weights(data, weights)
+    if weighting not in ("hajek", "horvitz-thompson"):
+        raise ValueError("weighting must be 'hajek' or 'horvitz-thompson'")
+    ht = weighting == "horvitz-thompson"
+    if ht and weights is None:
+        raise ValueError("the Horvitz-Thompson form needs the inverse probabilities")
+    w = np.asarray(weights, dtype=float) if ht else _unit_weights(data, weights)
     folds = np.unique(fold_of)
     fold_level = 1.0 - (1.0 - level) / folds.size
     f_lo, f_hi, f_se_lo, f_se_hi, cis = [], [], [], [], []
     for f in folds:
         rows = np.flatnonzero(fold_of == f)
-        lo, inf_lo = _arm_mean(data, lower_score, w, rows, lower_fit)
-        hi, inf_hi = _arm_mean(data, upper_score, w, rows, upper_fit)
+        lo, inf_lo = _arm_mean(data, lower_score, w, rows, lower_fit, ht)
+        hi, inf_hi = _arm_mean(data, upper_score, w, rows, upper_fit, ht)
         se_lo = float(np.sqrt((inf_lo ** 2).sum()) / rows.size)
         se_hi = float(np.sqrt((inf_hi ** 2).sum()) / rows.size)
         f_lo.append(lo)
@@ -254,8 +310,8 @@ def score_bounds(data: Design, lower_score: np.ndarray, upper_score: np.ndarray,
         f_se_lo.append(se_lo)
         f_se_hi.append(se_hi)
         cis.append(imbens_manski(lo, hi, se_lo, se_hi, fold_level))
-    lower, inf_lo = _arm_mean(data, lower_score, w, None, lower_fit)
-    upper, inf_hi = _arm_mean(data, upper_score, w, None, upper_fit)
+    lower, inf_lo = _arm_mean(data, lower_score, w, None, lower_fit, ht)
+    upper, inf_hi = _arm_mean(data, upper_score, w, None, upper_fit, ht)
     se_lo = float(np.sqrt((inf_lo ** 2).sum()) / data.n)
     se_hi = float(np.sqrt((inf_hi ** 2).sum()) / data.n)
     pooled = imbens_manski(lower, upper, se_lo, se_hi, level)
@@ -268,7 +324,7 @@ def stratum_term_bounds(data: Design, memberships: np.ndarray, fold_of: np.ndarr
                         train_memberships: Sequence[np.ndarray] | None = None,
                         shrink: float = 20.0, level: float = 0.95,
                         weights: np.ndarray | None = None, x: int = 1, y: int = 1,
-                        adjust: bool = True) -> TermBounds:
+                        adjust: bool = True, weighting: str = "hajek") -> TermBounds:
     """Stratified bounds on PNS with the binding terms of every stratum selected out of
     fold, estimated as sums of arm means with standard errors in closed form. The target
     is the target of :func:`ibstrata.stratify.selected_term_bounds`; no stratum is
@@ -279,13 +335,14 @@ def stratum_term_bounds(data: Design, memberships: np.ndarray, fold_of: np.ndarr
 
     ``data``, ``memberships``, ``fold_of``, ``train_memberships``, ``shrink``,
     ``weights``, ``x`` and ``y`` are the arguments of :func:`stratum_scores`; ``level`` is
-    the level of the intervals of :func:`score_bounds`.
+    the level of the intervals of :func:`score_bounds`, and ``weighting`` the form of the
+    weighted arm means of :func:`score_bounds`.
     """
     h_lo, h_hi, m_lo, m_hi = stratum_scores(data, memberships, fold_of, train_memberships,
                                             shrink, weights, x, y, fits=True)
     if not adjust:
         m_lo = m_hi = None
-    return score_bounds(data, h_lo, h_hi, fold_of, level, weights, m_lo, m_hi)
+    return score_bounds(data, h_lo, h_hi, fold_of, level, weights, m_lo, m_hi, weighting)
 
 
 def unit_term_bounds(data: Design, fitted: np.ndarray, fold_of: np.ndarray,
@@ -372,7 +429,7 @@ def _proportion_covariance(data: Design) -> tuple[np.ndarray, np.ndarray]:
     cells = data.cell()
     p = np.zeros(8)
     cov = np.zeros((8, 8))
-    for s in range(data.m + 1):
+    for s in _active_arms(data):
         idx = np.flatnonzero(arm_of_cell == s)
         n_s = int((data.arm == s).sum())
         if n_s < 2:
@@ -415,7 +472,8 @@ class SimultaneousInterval:
 
 
 def simultaneous_interval(data: Design, level: float = 0.95, draws: int = 4000,
-                          seed: int = 0, x: int = 1, y: int = 1) -> SimultaneousInterval:
+                          seed: int = 0, x: int = 1, y: int = 1,
+                          arms: str = "all") -> SimultaneousInterval:
     """Interval for PNS without strata that keeps its level at the ends of the identified
     set when terms of a bound are close or tied.
 
@@ -429,10 +487,12 @@ def simultaneous_interval(data: Design, level: float = 0.95, draws: int = 4000,
 
     ``data`` holds the persons of a binary design. ``draws`` is the number of normal draws
     for the critical values and ``seed`` the seed of the draws; ``x`` and ``y`` are the
-    indices of the treatment and of the outcome of interest.
+    indices of the treatment and of the outcome of interest. ``arms = "forced"`` restricts the terms to the terms of the two forced-treatment
+    arms (:func:`ibstrata.stratify.pns_terms`).
     """
     _check_binary(data)
-    a_lo, a_hi = pns_terms(x, y)
+    _check_terms(data.pi, arms)
+    a_lo, a_hi = pns_terms(x, y, arms)
     p, cov = _proportion_covariance(data)
     rng = np.random.default_rng(seed)
     lo_t, hi_t = a_lo @ p, a_hi @ p
@@ -534,7 +594,7 @@ def normal_interval(lower: float, upper: float, se_lower: float, se_upper: float
 
 def fold_scores(data: Design, fold_of: np.ndarray, maps: Sequence[tuple[str, object] | None],
                 shrink: float = 20.0, weights: np.ndarray | None = None,
-                x: int = 1, y: int = 1
+                x: int = 1, y: int = 1, arms: str = "all"
                 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Scores and fitted means of selection maps that differ between the folds.
 
@@ -551,10 +611,12 @@ def fold_scores(data: Design, fold_of: np.ndarray, maps: Sequence[tuple[str, obj
     sorted fold labels. ``shrink`` is the weight, in persons per design arm, of the pooled
     proportions in the selection; ``weights`` holds the inverse probabilities of the
     design arm of every person given the covariates; ``x`` and ``y`` are the indices of
-    the treatment and of the outcome of interest.
+    the treatment and of the outcome of interest. ``arms = "forced"`` restricts the terms to the terms of the two forced-treatment
+    arms (:func:`ibstrata.stratify.pns_terms`).
     """
     _check_binary(data)
-    a_lo, a_hi = pns_terms(x, y)
+    _check_terms(data.pi, arms)
+    a_lo, a_hi = pns_terms(x, y, arms)
     arm_of_cell = arm_index(2, 2)
     cells = data.cell()
     w = _unit_weights(data, weights)
@@ -570,9 +632,9 @@ def fold_scores(data: Design, fold_of: np.ndarray, maps: Sequence[tuple[str, obj
         kind, fitted_map = ("strata", None) if fold_map is None else fold_map
         if kind == "person":
             fitted = fitted_map.predict(data.subset(test))
-            i_lo, i_hi = fitted_terms(fitted, data.pi, x, y)
+            i_lo, i_hi = fitted_terms(fitted, data.pi, x, y, arms)
             h_lo[test], h_hi[test] = a_lo[i_lo, cells[test]], a_hi[i_hi, cells[test]]
-            m_lo[test], m_hi[test] = term_fits(fitted, i_lo, i_hi, data.pi, x, y)
+            m_lo[test], m_hi[test] = term_fits(fitted, i_lo, i_hi, data.pi, x, y, arms)
             continue
         if kind != "strata":
             raise ValueError("a map is None, ('strata', encoder) or ('person', model)")
@@ -593,8 +655,8 @@ def fold_scores(data: Design, fold_of: np.ndarray, maps: Sequence[tuple[str, obj
 
 def map_bounds(train: Design, fold_map: tuple[str, object] | None, new: Design,
                distributions: np.ndarray, shrink: float = 20.0,
-               weights: np.ndarray | None = None, x: int = 1, y: int = 1
-               ) -> tuple[float, float]:
+               weights: np.ndarray | None = None, x: int = 1, y: int = 1,
+               arms: str = "all") -> tuple[float, float]:
     """Bounds of a selection map at given distributions of the arm-augmented outcome.
 
     ``fold_map`` is a map in the form of :func:`fold_scores`, fitted on the persons of
@@ -609,20 +671,21 @@ def map_bounds(train: Design, fold_map: tuple[str, object] | None, new: Design,
 
     ``shrink`` is the weight, in persons per design arm, of the pooled proportions in the
     selection; ``x`` and ``y`` are the indices of the treatment and of the outcome of
-    interest.
+    interest. ``arms = "forced"`` restricts the terms to the terms of the two forced-treatment
+    arms (:func:`ibstrata.stratify.pns_terms`).
     """
     _check_binary(train)
-    a_lo, a_hi = pns_terms(x, y)
+    a_lo, a_hi = pns_terms(x, y, arms)
     arm_of_cell = arm_index(2, 2)
     q = np.atleast_2d(np.asarray(distributions, dtype=float))
     if q.shape[0] != new.n:
         raise ValueError("one distribution per person of new is needed")
-    p = q / np.asarray(train.pi, dtype=float)[arm_of_cell][None, :]
+    p = _arm_conditional(q, train.pi, arms)
     lo, hi = p @ a_lo.T, p @ a_hi.T
     idx = np.arange(new.n)
     kind, fitted_map = ("strata", None) if fold_map is None else fold_map
     if kind == "person":
-        i_lo, i_hi = fitted_terms(fitted_map.predict(new), train.pi, x, y)
+        i_lo, i_hi = fitted_terms(fitted_map.predict(new), train.pi, x, y, arms)
         return float(lo[idx, i_lo].mean()), float(hi[idx, i_hi].mean())
     if kind != "strata":
         raise ValueError("a map is None, ('strata', encoder) or ('person', model)")

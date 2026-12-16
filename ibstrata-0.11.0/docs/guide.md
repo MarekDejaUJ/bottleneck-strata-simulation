@@ -20,6 +20,7 @@ The guide arranges the functions of `ibstrata` 0.6.0 by task. Every section name
 14. [The bottleneck algorithms](#14-the-bottleneck-algorithms)
 15. [Simulated populations](#15-simulated-populations)
 16. [Survey exports and card orders](#16-survey-exports-and-card-orders)
+17. [Designs without the free-choice arm](#17-designs-without-the-free-choice-arm)
 
 ## 1. Before the first example
 
@@ -2415,3 +2416,75 @@ feature columns:
    t:anchor:a t:anchor:b t:anchor:c t:anchor:d
    t:prec:a>b t:prec:a>c t:prec:a>d t:prec:b>c t:prec:b>d t:prec:c>d
 ```
+
+## 17. Designs without the free-choice arm
+
+A two-arm experiment allocates every person to one of the two forced-treatment arms. The same `Design` holds such an experiment with the allocation probability zero for the free-choice arm, `pi = (1/2, 1/2, 0)`, and the free-choice arm then holds no person. A two-arm design identifies the experimental margins only, so the selection functions serve the terms of the forced-treatment arms, `arms = "forced"`, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`. `LogisticRelevance` and `LatentClassRelevance` fit a two-arm design and give the cells of the free-choice arm the probability zero; `fold_scores`, `score_bounds`, `map_bounds` and `simultaneous_interval` skip the arm. A call with the Tian-Pearl terms, `arms = "all"`, raises `ValueError` for a design without the free-choice arm. `make_regime_dgp` takes `level_selection`, which raises the logit of choosing `x` for always persons and lowers the logit for never persons; `dataclasses.replace` with the allocation `(1/2, 1/2, 0)` gives the two-arm design of the same population.
+
+Example 40 draws a three-arm sample and a two-arm sample of 1,500 persons each from one population and computes the terms of every person at the tuned latent class model of `ibstrata.twostage.tuned_classes` with three sets of terms: the Tian-Pearl terms of the three-arm sample, the terms of the forced-treatment arms of the three-arm sample, and the terms of the forced-treatment arms of the two-arm sample. The interval intersects the intersection of the fold intervals with the whole-sample interval.
+
+**Example 40. A two-arm design and the terms of the forced-treatment arms.**
+
+```python
+import dataclasses
+
+import numpy as np
+
+from ibstrata.selection import fold_scores, intersect, score_bounds, simultaneous_interval
+from ibstrata.simulate import make_regime_dgp, purity_compositions
+from ibstrata.stratify import fold_labels
+from ibstrata.twostage import tuned_classes
+
+dgp = make_regime_dgp(k=3, d_signal=12, d_noise=4, separation=0.5,
+                      type_probs=purity_compositions(3, 0.85), level_selection=2.0, seed=7)
+three, _ = dgp.sample(1500, np.random.default_rng(0))
+two, _ = dataclasses.replace(dgp, pi=np.array([0.5, 0.5, 0.0])).sample(
+    1500, np.random.default_rng(1))
+print("persons per arm, three arms:", np.bincount(three.arm, minlength=3))
+print("persons per arm, two arms:  ", np.bincount(two.arm, minlength=3))
+
+
+def rounded(pair):
+    return tuple(round(float(v), 4) for v in pair)
+
+
+def combined(data, arms):
+    """Terms of every person at the tuned latent class model of each fold, fold
+    intersection at 0.975, intersected with the whole-sample interval at 0.975 per side."""
+    fold_of = fold_labels(data, 2, seed=0)
+    maps = []
+    for f in (0, 1):
+        part = data.subset(np.flatnonzero(fold_of != f))
+        maps.append(("person", tuned_classes(part, np.random.SeedSequence([f]), 0).model))
+    h_lo, h_hi, m_lo, m_hi = fold_scores(data, fold_of, maps, arms=arms)
+    est = score_bounds(data, h_lo, h_hi, fold_of, 0.975, None, m_lo, m_hi)
+    whole = simultaneous_interval(data, 0.975, seed=0, arms=arms)
+    return (est.lower, est.upper), intersect((est.ci_lower, est.ci_upper),
+                                             (whole.ci_lower, whole.ci_upper))
+
+
+for label, data, arms in (("three arms, Tian-Pearl terms", three, "all"),
+                          ("three arms, forced terms", three, "forced"),
+                          ("two arms, forced terms", two, "forced")):
+    bounds, interval = combined(data, arms)
+    print(f"{label}: bounds {rounded(bounds)}, interval {rounded(interval)}")
+try:
+    simultaneous_interval(two, 0.95)
+except ValueError as err:
+    print("refused:", err)
+print("truth:", round(dgp.truth()["PNS"], 4))
+```
+
+Output:
+
+```text
+persons per arm, three arms: [501 501 498]
+persons per arm, two arms:   [738 762   0]
+three arms, Tian-Pearl terms: bounds (0.2637, 0.3958), interval (0.199, 0.4641)
+three arms, forced terms: bounds (0.2599, 0.4114), interval (0.21, 0.4547)
+two arms, forced terms: bounds (0.2744, 0.4166), interval (0.2349, 0.4601)
+refused: a design without the free-choice arm serves only the terms of the forced-treatment arms (arms = 'forced')
+truth: 0.3233
+```
+
+In this sample the Tian-Pearl terms give the narrowest bounds, because the always persons choose `x` more often than the never persons, and the two-arm sample gives the shortest interval, because each forced-treatment arm holds half of the persons instead of one third.

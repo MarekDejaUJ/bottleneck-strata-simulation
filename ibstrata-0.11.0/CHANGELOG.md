@@ -2,6 +2,36 @@
 
 Versions follow Semantic Versioning (<https://semver.org/>) in the notation of PEP 440: the third number changes with fixes, the second with new features, the first with a change that breaks earlier code. Before 1.0.0 a new second number can also change an interface, and its entry says so. Development versions between releases end in `.devN`. Every release is tagged in Git as `ibstrata-vX.Y.Z`.
 
+## 0.11.0 (2026-12-15)
+
+- Designs without the free-choice arm. A `Design` whose free-choice arm has the allocation probability zero, `pi = (1/2, 1/2, 0)` for a two-arm experiment, holds no person in that arm. `ibstrata.stratify.LogisticRelevance.fit` and `ibstrata.latent.LatentClassRelevance.fit` accept the empty arm and give its cells the probability zero; `ibstrata.selection.fitted_terms`, `term_fits`, `fold_scores`, `map_bounds`, `score_bounds` and `simultaneous_interval` skip the arm and serve the terms of the forced-treatment arms (`arms = "forced"`). The Tian-Pearl terms (`arms = "all"`) raise `ValueError` for such a design, and so do persons in an arm of allocation probability zero. Results for designs with three arms equal those of 0.10.0.
+- `ibstrata.simulate.RegimeDGP` has the field `level_selection` and `make_regime_dgp` the argument of the same name: a shift of the logit of choosing `x = 1`, added for always persons and subtracted for never persons, a selection on the level of the outcome beside the selection on the effect of `confounding`. The default zero gives the populations of 0.10.0. `with_covariate_arms` carries the field.
+- `docs/guide.md`: section 17 with Example 40 (a three-arm and a two-arm sample of one population); `docs/reference.md`: the new field and argument and the behavior of the functions for designs without the free-choice arm.
+- `tests/test_two_arm.py`: the shift of the choice logits, the Frechet interval of a two-arm sample, equality of the forced-arm interval with and without the free-choice persons, the refusal of the Tian-Pearl terms and of persons in an empty arm, both relevance models on a two-arm design, and selected forced terms with valid population bounds on a two-arm design.
+
+## 0.10.0 (2026-12-09)
+
+- `ibstrata.twostage`: two-stage selection of binding terms. `memberships_design` replaces the features of the persons by the reach and practice memberships of a fitted reach-practice bottleneck; `MembershipModel` predicts with a model fitted on the memberships; `tuned_classes` fits the latent class model of the proposed estimator of the method study with its choices inside the training sample (`TunedClasses`); `two_stage_maps` gives the selection maps of the folds for `ibstrata.selection.fold_scores`; `aligned_reach_labels` gives the reach regime of every person, fixed without the person's fold, for `label_bounds`.
+- `docs/reference.md`: the section of `ibstrata.twostage`; the version string of the top-level entry.
+- `tests/test_twostage.py`: the memberships of `memberships_design` and the predictions of `MembershipModel`, the number of classes with the best fit in `tuned_classes`, finite scores and ordered intervals from the maps of `two_stage_maps`, and `aligned_reach_labels` on permuted regimes and on an unmatched regime.
+
+## 0.9.0 (2026-12-07)
+
+- `ibstrata.mib.ReachPracticeBottleneck.anneal` takes `split` and `min_share`. With `split = "first"` (default, the annealing of 0.8.0) the copies of a step go to the first regimes when the cap allows fewer copies than there are regimes, so with two regimes and a cap of three only the first regime can split, and a copy that ends nearly empty keeps its place. With `split = "best"` every choice of the regimes to copy is iterated, the choice with the smallest value of the objective is kept, and regimes with a share of the persons below `min_share` are dropped after every value of `beta`, which frees their place for a later split.
+- `ibstrata.stratify.ReachPracticeEncoder` takes `split` and passes it to the annealing.
+- `tests/test_restarts.py`: the rule `"first"` is the default, every choice of copies keeps the mass of the copied regime, the rule `"best"` reaches an objective at least as small as the rule `"first"` for three seeds of a small population with three reach regimes, and an unknown rule is refused.
+
+## 0.8.0 (2026-12-07)
+
+- `ibstrata.stratify.ReachPracticeEncoder` takes `starts`, the number of runs of the annealing (default 1, the fit of 0.7.0). Run `j > 0` uses the seed sequence `(seed, j)`, and the fit keeps the solution with the smallest value of the objective at the end of the schedule. Several starts guard against a run of the annealing that ends with two regimes merged into one.
+- `tests/test_restarts.py`: one start equals the fit of 0.7.0, the kept solution has the smallest objective of the runs, and a value below 1 is refused.
+
+## 0.7.0 (2026-12-07)
+
+- `ibstrata.stratify.pns_terms` takes `arms`: `"all"` (default) gives the Tian-Pearl terms of all design arms, `"forced"` the terms of the two forced-treatment arms only, the Frechet bounds `max{0, P(y_x) - P(y_x')}` and `min{P(y_x), P(y'_x')}`, which hold without the free-choice arm and without the assumption that the mode of assignment leaves the outcome unchanged. `ibstrata.selection.fitted_terms`, `term_fits`, `fold_scores`, `map_bounds`, `simultaneous_interval` and `ibstrata.patterns.term_values` pass `arms` on, so every selection map and the whole-sample interval serve both sets of terms.
+- `ibstrata.selection.score_bounds` and `stratum_term_bounds` take `weighting`: `"hajek"` (default, the estimates of 0.6.1) normalizes the weighted mean of a design arm by the sum of the weights in the arm; `"horvitz-thompson"` takes the mean over all persons of the scores weighted by the exact inverse probabilities of the design arm, unbiased given the persons outside the fold.
+- `tests/test_forced_ht.py`: the forced terms are the first two rows of the Tian-Pearl terms and give wider bounds, and the two weighted forms agree when the arm shares equal the arm probabilities.
+
 ## 0.6.1 (2026-11-30)
 
 Documentation only; the code of every module equals the code of 0.6.0.
