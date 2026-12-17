@@ -1,6 +1,6 @@
 # Bottleneck Strata Simulation
 
-The repository `bottleneck-strata-simulation` contains the data and code for the simulation study and application in Marek Deja, *Bounding probabilities of causation by stratifying on treatment choice* (manuscript). Release 5.0.1 covers 29 simulation questions in 11 experiments and 11 application questions and checks.
+The repository `bottleneck-strata-simulation` contains the data and code for the simulation study and application in Marek Deja, *Bounding probabilities of causation by stratifying on treatment choice* (manuscript). Release 5.0.2 covers 29 simulation questions in 11 experiments and 11 application questions and checks.
 
 ## Simulation questions
 
@@ -24,12 +24,12 @@ The simulation protocol (`PROTOCOL.md`) fixed Q1 to Q17 before their respective 
 16. Joint intervals for three learned subgroups (Q16) measure simultaneous coverage of the true PNS and of the ends of the full-covariate bounds.
 17. The number of folds (Q17) varies between two and five for comparisons of length and coverage of the fold intersection and the pooled interval.
 
-**November 30, 2026.** Section 7 specified Q18 and Q19 after the results of Q1 to Q17 were known.
+On November 30, 2026, section 7 specified Q18 and Q19 after the results of Q1 to Q17 were known.
 
 18. The study varies the constants of the proposed estimator (Q18) to measure changes in interval length, population width and coverage across fits, tuning grids and inner splits.
 19. The single-split check (Q19) compares length and coverage for one fold interval and the intersection of two fold intervals, each with and without the whole-sample interval.
 
-**December 7, 2026.** Section 8 specified Q20 to Q26 after the results of Q1 to Q19 were known.
+On December 7, 2026, section 8 specified Q20 to Q26 after the results of Q1 to Q19 were known.
 
 20. The combined interval check (Q20) compares length and coverage at whole-sample levels of 0.975 and 0.9875 per side to allow for point identification.
 21. Experiment 10 examines point and near-point identification (Q21) by measuring interval length and coverage at identified set widths of 0, 0.02 and 0.06.
@@ -39,7 +39,7 @@ The simulation protocol (`PROTOCOL.md`) fixed Q1 to Q17 before their respective 
 25. Experiment 9 compares the Horvitz-Thompson and Hájek forms of weighted arm means (Q25) and the coverage of the resulting intervals.
 26. The Q14 replicates give coverage of both ends of the identified set together and of three interior points (Q26), with Monte Carlo standard errors.
 
-**December 15, 2026.** Section 9 (protocol version 5) fixed Q27 to Q29 after the results of Q1 to Q26 were known and before the run of Q27 to Q29. An amendment before the run specified the seeds for the inner splits of the two-arm estimator.
+On December 15, 2026, section 9 (protocol version 5) fixed Q27 to Q29 after the results of Q1 to Q26 were known and before the run of Q27 to Q29. An amendment before the run specified the seeds for the inner splits of the two-arm estimator.
 
 27. The gain from terms involving choice (Q27) measures how far the free-choice arm narrows the population Fréchet bounds with and without covariates and at each end with the full covariates.
 28. The primary comparison (Q28) measures mean combined interval length for three arms against two arms at the same sample size. Q28 also measures coverage and compares all terms with forced terms alone at the same three-arm fit.
@@ -49,7 +49,7 @@ The simulation protocol (`PROTOCOL.md`) fixed Q1 to Q17 before their respective 
 
 The application in `application/` uses the public survey experiment on accounts of abortion care by Testa, Schenk and Essel (2025, [Harvard Dataverse](https://doi.org/10.7910/DVN/3BSS5C), [article](https://doi.org/10.1177/1532673X251367376)). The survey randomly assigned 1,565 adult US citizens in a quota sample to forced exposure or choice.
 
-**November 29, 2026.** The application protocol (`application/PROTOCOL.md`) fixed A1 to A5, the variables, the estimators and the random numbers before the first calculation of bounds or tabulation of outcomes by design arm.
+On November 29, 2026, the application protocol (`application/PROTOCOL.md`) fixed A1 to A5, the variables, the estimators and the random numbers before the first calculation of bounds or tabulation of outcomes by design arm.
 
 1. Persuasion (A1) concerns the share of respondents whom an account moves from No to Yes on legal access to abortion.
 2. Backlash (A2) concerns the share whom an account moves from Yes to No.
@@ -57,29 +57,30 @@ The application in `application/` uses the public survey experiment on accounts 
 4. Necessity and sufficiency (A4) concern PN among respondents who chose the account and answered Yes, and PS among respondents who declined the account and answered No.
 5. Design checks (A5) assess covariate balance across arms and compatibility of the observed probabilities with the design assumptions.
 
-**November 30, 2026.** Section 8 specified A6 after the results of A1 to A5 were known.
+On November 30, 2026, section 8 specified A6 after the results of A1 to A5 were known.
 
 6. The earlier answer (A6) to the same question defines two strata for comparison with the proposed estimator.
 
-**December 7, 2026.** Section 9 specified A7 to A9 after the results of A1 to A5 were known. The checks reuse the data, folds and seeds of A1 to A6 and reproduce the original rows for `person-classes` in `bounds.csv` and `splits.csv`.
+On December 7, 2026, section 9 specified A7 to A9 after the results of A1 to A5 were known. The checks reuse the data, folds and seeds of A1 to A6 and reproduce the original rows for `person-classes` in `bounds.csv` and `splits.csv`.
 
 7. The combined interval (A7) for `person-classes` uses the Q20 calibration at fold seed 0 and over 201 splits.
 8. The forced-treatment arms (A8) supply the Fréchet bounds without covariates and the forced terms for selection at the same three-arm fit.
 9. Imputation within folds (A9) uses medians from each training sample to replace missing covariates in the analysis with the A7 interval.
 
-**December 15, 2026.** Section 10 specified A10 and A11 after the results of A1 to A9 were known.
+On December 15, 2026, section 10 specified A10 and A11 after the results of A1 to A9 were known.
 
 10. The two strata by earlier answer (A10) use the A7 calibration with all Tian-Pearl terms and with forced terms alone, at fold seed 0 and over 201 splits.
 11. Dual bounds (A11) from `dualbounds` give estimates, standard errors and an interval for respondents assigned to forced control or the forced account.
 
 ## Versions
 
-- **5.0.1** (current release). Release 5.0.1 gives the README and the archive metadata the title of the manuscript. The protocols, scripts, result tables and ibstrata 0.11.0 equal those of release 5.0.0.
-- **5.0.0** (https://doi.org/10.5281/zenodo.25276932). Protocol version 5 adds Experiment 11 and the design comparisons in Q27 to Q29. Experiments 1 to 5 and 11 pair each three-arm design with a two-arm design of the same size. The published package `dualbounds` 2.0.0 computes the dual bounds of Ji, Lei and Spector (2023) on the two-arm sample and on the forced-treatment arms of the three-arm sample. Release 5.0.0 also includes the checks Q20 to Q26 and A7 to A11, ibstrata 0.11.0 and the specification of the separate comparator environment in `comparator/requirements.txt`.
-- **4.1.0**. Section 7 of `PROTOCOL.md` and section 8 of `application/PROTOCOL.md` added the checks on the constants of the proposed estimator (Q18), a single split (Q19) and two strata by the earlier answer (A6) on November 30, 2026. Release 4.1.0 added the scripts and tables for the checks and retained every table and script of 4.0.0.
-- **4.0.0**. Release 4.0.0 first published the results of protocol versions 3 and 4. Protocol version 3 added Q7 to Q13 and Experiments 4 to 9. The 120,000 rows for the estimators retained from release 2.0.0 repeat the earlier results exactly. Protocol version 4 retained the rows of version 3 and added Q14 to Q17 on the data sets of Experiments 1 to 5 and 7. The additions covered first-stage tuning, selection of a family of rules, subgroup intervals and comparisons of two and five folds. Release 4.0.0 also introduced the application, with a protocol, three scripts, the analysis file and eight tables. The archive included ibstrata 0.6.1.
-- **2.0.0** (https://doi.org/10.5281/zenodo.24360369) included protocol version 2 and the results of the run with ibstrata 0.2.0. Experiments 1 and 2 keep the simulated populations, the seeds and the stratifiers of version 1.0.0, and the rows of the kept stratifiers repeat the rows of version 1.0.0. Release 2.0.0 added six stratifiers (the bottleneck with a logistic first-stage model, the bottleneck without relevance weights, k-means on weighted covariates, k-means on fitted distributions, strata of pairs of terms, quantile groups of the fitted effect), the estimate with binding terms selected out of fold and its interval, the coverage of the intervals at the ends of the identified set, population bounds on PN and PS, the narrowest bounds of two, three and four strata, the exact population bounds of the true latent profiles in the replicate tables, 100 further replicates per cell of Experiment 2, and Experiment 3.
-- **1.0.0** (https://doi.org/10.5281/zenodo.24350575) included protocol version 1 and the results of the run with ibstrata 0.1.0.
+- Release 5.0.2 (current release). The summary of the coverage reference of Q11 takes every interval over the same estimators, those with all four intervals; in release 5.0.1 each interval took the estimators with that interval, so the plug-in rows included the estimator that averages fitted bounds. The table `q11-coverage-reference.csv` and `scripts/summarize.py` change, and every other protocol, script and table equals release 5.0.1.
+- Release 5.0.1 (https://doi.org/10.5281/zenodo.25282951). Release 5.0.1 gives the README and the archive metadata the title of the manuscript. The protocols, scripts, result tables and ibstrata 0.11.0 equal those of release 5.0.0.
+- Release 5.0.0 (https://doi.org/10.5281/zenodo.25276932). Protocol version 5 adds Experiment 11 and the design comparisons in Q27 to Q29. Experiments 1 to 5 and 11 pair each three-arm design with a two-arm design of the same size. The published package `dualbounds` 2.0.0 computes the dual bounds of Ji, Lei and Spector (2023) on the two-arm sample and on the forced-treatment arms of the three-arm sample. Release 5.0.0 also includes the checks Q20 to Q26 and A7 to A11, ibstrata 0.11.0 and the specification of the separate comparator environment in `comparator/requirements.txt`.
+- Release 4.1.0. Section 7 of `PROTOCOL.md` and section 8 of `application/PROTOCOL.md` added the checks on the constants of the proposed estimator (Q18), a single split (Q19) and two strata by the earlier answer (A6) on November 30, 2026. Release 4.1.0 added the scripts and tables for the checks and retained every table and script of 4.0.0.
+- Release 4.0.0 first published the results of protocol versions 3 and 4. Protocol version 3 added Q7 to Q13 and Experiments 4 to 9. The 120,000 rows for the estimators retained from release 2.0.0 repeat the earlier results exactly. Protocol version 4 retained the rows of version 3 and added Q14 to Q17 on the data sets of Experiments 1 to 5 and 7. The additions covered first-stage tuning, selection of a family of rules, subgroup intervals and comparisons of two and five folds. Release 4.0.0 also introduced the application, with a protocol, three scripts, the analysis file and eight tables. The archive included ibstrata 0.6.1.
+- Release 2.0.0 (https://doi.org/10.5281/zenodo.24360369) included protocol version 2 and the results of the run with ibstrata 0.2.0. Experiments 1 and 2 keep the simulated populations, the seeds and the stratifiers of version 1.0.0, and the rows of the kept stratifiers repeat the rows of version 1.0.0. Release 2.0.0 added six stratifiers (the bottleneck with a logistic first-stage model, the bottleneck without relevance weights, k-means on weighted covariates, k-means on fitted distributions, strata of pairs of terms, quantile groups of the fitted effect), the estimate with binding terms selected out of fold and its interval, the coverage of the intervals at the ends of the identified set, population bounds on PN and PS, the narrowest bounds of two, three and four strata, the exact population bounds of the true latent profiles in the replicate tables, 100 further replicates per cell of Experiment 2, and Experiment 3.
+- Release 1.0.0 (https://doi.org/10.5281/zenodo.24350575) included protocol version 1 and the results of the run with ibstrata 0.1.0.
 
 ## Files
 
@@ -733,7 +734,7 @@ One row per cell, estimator and interval, for the cells of Experiments 1 and 7 a
 
 ### q11-coverage-reference.csv
 
-One row per interval and threshold. An entry is the coverage of one end of the identified set by the interval of one estimator in one cell of Experiments 1 to 3.
+One row per interval and threshold. An entry is the coverage of one end of the identified set by the interval of one estimator in one cell of Experiments 1 to 3; every interval is summarized over the same estimators, those with all four intervals.
 
 | Column | Description |
 |---|---|

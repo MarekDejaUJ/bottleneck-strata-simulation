@@ -1,7 +1,7 @@
 {
   "title": "Bounding probabilities of causation by stratifying on treatment choice: simulation study and application (data and code)",
   "upload_type": "dataset",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "description": "<p>The archive contains the data and code for the simulation study and application in Marek Deja, <em>Bounding probabilities of causation by stratifying on treatment choice</em> (manuscript). The simulation study covers 29 questions in 11 experiments and includes 73 result tables. Protocol version 5 compares three arms with a two-arm design of the same size and includes dual bounds from the published package dualbounds 2.0.0.</p><p>The application bounds the probability of persuasion by an account of abortion care using public survey data from Testa, Schenk and Essel (2025, Harvard Dataverse, https://doi.org/10.7910/DVN/3BSS5C). The archive includes the analysis file and 15 application result tables for 11 questions and checks.</p><p>The archive also contains both protocols, the scripts, the comparator requirements and ibstrata 0.11.0 with tests and documentation. CC BY 4.0 covers the protocols, README and result tables. The analysis file retains the source data license, CC0 1.0. The GNU General Public License, version 3 or later, covers the scripts and ibstrata.</p>",
   "creators": [
     {

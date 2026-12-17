@@ -187,16 +187,18 @@ def paired(ok: pd.DataFrame, value: str = "pop_width", pairs=PAIRS) -> pd.DataFr
 
 
 def coverage_reference(cells: pd.DataFrame) -> pd.DataFrame:
-    """Entries (cell, stratifier, end of the identified set) of Experiments 1 to 3 with a
+    """Entries (cell, estimator, end of the identified set) of Experiments 1 to 3 with a
     coverage at or below a threshold, against the number expected when every entry has
-    coverage 0.95 exactly."""
+    coverage 0.95 exactly. Every interval is summarized over the same estimator-cell rows,
+    those with all four intervals."""
     rows = []
     base = cells[cells["experiment"].isin([1, 2, 3])]
-    for tag in ("plug", "sel", "selavg", "comb"):
+    tags = [t for t in ("plug", "sel", "selavg", "comb") if f"{t}_covers_lower_end" in base]
+    every = [f"{t}_covers_{end}_end" for t in tags for end in ("lower", "upper")]
+    base = base[base[every].notna().all(axis=1)]
+    for tag in tags:
         cols = [f"{tag}_covers_lower_end", f"{tag}_covers_upper_end"]
-        if cols[0] not in base:
-            continue
-        part = base[["replicates"] + cols].dropna()
+        part = base[["replicates"] + cols]
         cov = np.concatenate([part[c].to_numpy() for c in cols])
         reps = np.concatenate([part["replicates"].to_numpy()] * 2)
         for thr in (0.90, 0.91, 0.92, 0.93):
